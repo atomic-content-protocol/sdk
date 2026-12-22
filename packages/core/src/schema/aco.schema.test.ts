@@ -214,7 +214,7 @@ describe("ACOFrontmatterSchema", () => {
 
   // ---- Tags ----------------------------------------------------------------
 
-  it("accepts an array of 20 tags (max)", () => {
+  it("accepts an array of 20 tags", () => {
     const tags = Array.from({ length: 20 }, (_, i) => `tag-${i}`);
     const result = ACOFrontmatterSchema.safeParse({ ...MINIMAL_ACO, tags });
     expect(result.success).toBe(true);
@@ -223,10 +223,15 @@ describe("ACOFrontmatterSchema", () => {
     }
   });
 
-  it("rejects an array of 21 tags (over max)", () => {
+  it("accepts more than 20 tags: the cap is a recommendation (validateACO warns)", () => {
     const tags = Array.from({ length: 21 }, (_, i) => `tag-${i}`);
     const result = ACOFrontmatterSchema.safeParse({ ...MINIMAL_ACO, tags });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a summary over 500 characters: the cap is a recommendation (validateACO warns)", () => {
+    const result = ACOFrontmatterSchema.safeParse({ ...MINIMAL_ACO, summary: "x".repeat(501) });
+    expect(result.success).toBe(true);
   });
 
   it("preserves tag values after validation", () => {
