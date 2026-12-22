@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+- The source of the deprecated `@atomic-content-protocol/cli` (`apps/cli`), `@atomic-content-protocol/mcp` (`packages/mcp`) and the shut-down hosted MCP server (`apps/server`) is removed from the repository; it stays in git history up to the `v0.4.0` tag. Nothing published changes: the deprecated 0.4.0 packages stay on npm and installable, and future releases cover `core`, `enrichment` and `web` only (LAB-1852).
+
 ## [0.4.0] - 2026-12-22
 
 A minor release because behaviour changes: extracted page text is entity-decoded (link ACO hashes move once), `content_hash` is verified, spec rules are reported as warnings, `web` serves ACOs only when asked, and `cli` and `mcp` are deprecated. All five packages move together so the release stays a single tag.

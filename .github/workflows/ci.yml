@@ -27,7 +27,7 @@ jobs:
       - name: Biome (format + lint)
         run: npx biome ci .
       - name: Build libraries (needed for cross-package types)
-        run: npx turbo build --filter='@atomic-content-protocol/*' --filter=acp-server
+        run: npx turbo build --filter='@atomic-content-protocol/*'
       - name: Type-check sources and tests
         run: npx turbo lint
       - name: Build website
@@ -50,12 +50,12 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
-        run: npx turbo build --filter='@atomic-content-protocol/*' --filter=acp-server
+        run: npx turbo build --filter='@atomic-content-protocol/*'
       - name: Test
-        run: npx turbo test --filter='@atomic-content-protocol/*' --filter=acp-server
+        run: npx turbo test --filter='@atomic-content-protocol/*'
       - name: Pack publishable packages (fails on broken `files`/`exports`/`bin`)
         if: matrix.node-version == 22
-        run: node scripts/check-pack.mjs packages/core packages/enrichment packages/mcp packages/web apps/cli
+        run: node scripts/check-pack.mjs packages/core packages/enrichment packages/web
 
   audit:
     name: Dependency audit
