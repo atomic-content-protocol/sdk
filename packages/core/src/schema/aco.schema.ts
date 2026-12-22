@@ -131,7 +131,8 @@ export const ACOFrontmatterSchema = z
 
     /**
      * Creation timestamp. UTC. ISO 8601 with timezone designator.
-     * Immutable after creation.
+     * Immutable after creation. A value that is not ISO 8601 with a timezone is
+     * reported as a warning by `validateACO`, not rejected here.
      */
     created: z.string(),
 
@@ -186,9 +187,9 @@ export const ACOFrontmatterSchema = z
 
     /**
      * Classification tags. Lowercase recommended.
-     * No hard maximum; implementations SHOULD cap display at 20.
+     * No hard maximum (§3.7); more than 20 is a `validateACO` warning.
      */
-    tags: z.array(z.string().min(1)).max(20).optional(),
+    tags: z.array(z.string().min(1)).optional(),
 
     /**
      * Content type. Suggested values for text: "reference", "framework",
@@ -213,7 +214,8 @@ export const ACOFrontmatterSchema = z
     // -----------------------------------------------------------------------
 
     /**
-     * Original URL. Required when source_type is "link".
+     * Original URL. Required when source_type is "link" (a `validateACO`
+     * warning when missing).
      * Recommended for "selected_text".
      */
     source_url: z.string().url().optional(),
@@ -240,8 +242,11 @@ export const ACOFrontmatterSchema = z
     // Enrichment (§3.12, §3.13)
     // -----------------------------------------------------------------------
 
-    /** Concise summary of the content body. Max 500 characters recommended. */
-    summary: z.string().max(500).optional(),
+    /**
+     * Concise summary of the content body. Max 500 characters recommended
+     * (§3.12); a longer one is a `validateACO` warning, not an error.
+     */
+    summary: z.string().optional(),
 
     /**
      * Behavioral relevance signal (0.0–1.0).

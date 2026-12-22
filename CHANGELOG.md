@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **`@atomic-content-protocol/web`: `serveTo` defaults to `"none"`.** AI user agents that do not ask for Markdown now get the HTML page, like everyone else. The ACO still goes to `GET /<path>.md` and to `Accept: text/markdown` requests. Serving bots something other than the page without being asked is the pattern Google and Bing treat as cloaking, so it is now opt-in: pass `serveTo: "ai"` (assistants and AI crawlers) or `"ai_user"` (assistants only) to keep the old behaviour.
+- **`content_hash` is verified.** `parseAndValidateACO` and `acp validate` check `content_hash` against the body; a body edited after hashing is invalid (spec §3.5). `validateACO(frontmatter, body)` takes the body as a new optional second argument and checks the hash when it is given; called with frontmatter alone it behaves as before.
+- **Spec rules reported as warnings.** `validateACO` and `parseAndValidateACO` return a new `warnings` list, and `acp validate` prints it (and includes it in `--json`) without failing: a missing companion field for the source type (`link` → `source_url`, `converted_pdf`/`converted_doc` → `source_file`, `converted_video` → `media`, `llm_capture` → `source_context`), `created`/`modified`/`expiration` that are not ISO 8601 with a timezone, more than 20 tags, and a summary over 500 characters. The tag and summary caps were hard schema errors although the spec calls them recommendations; `ACOFrontmatterSchema` no longer rejects them.
+- The spec lists `uploaded_image` in §3.3, matching the schema.
+- CI pack-checks `packages/web` too, and the check now fails when a package would publish broken files: a `main`, `types`, `bin` or `exports` target missing from the tarball, or a `files` entry that matches nothing (`scripts/check-pack.mjs`).
+
+### Upgrade notes
+- Sites using `handleWithACP` without `serveTo` stop sending ACOs to AI user agents that do not request Markdown. Set `serveTo: "ai"` to keep serving them.
+- An ACO whose body was edited by hand without recomputing `content_hash` now fails `parseAndValidateACO` and `acp validate`. Recompute it with `computeContentHash(body)`.
+
 ## [0.3.2] - 2026-10-22
 
 `@atomic-content-protocol/core` and `@atomic-content-protocol/enrichment` carry the change. `mcp`, `web` and `cli` move with them so the release stays a single tag.

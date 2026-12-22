@@ -110,6 +110,7 @@ The `source_type` enum records how the ACO was created. Set at creation, immutab
 |---|---|---|
 | `link` | URL submitted by user | `source_url` |
 | `uploaded_md` | Markdown file upload | — |
+| `uploaded_image` | Image file upload | `media` (recommended) |
 | `manual` | User typed directly in-app | — |
 | `converted_pdf` | PDF upload, converted to Markdown | `source_file` |
 | `converted_doc` | DOCX/other document upload, converted | `source_file` |

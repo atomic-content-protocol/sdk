@@ -1,5 +1,6 @@
 import matter from "gray-matter";
-import type { ZodError } from "zod";
+import { ZodError } from "zod";
+import { acoWarnings, contentHashIssue, type ValidationIssue } from "../checks.js";
 import type { ACOFrontmatter } from "../schema/aco.schema.js";
 import { ACOFrontmatterSchema } from "../schema/aco.schema.js";
 import { grayMatterOptions } from "./yaml-engine.js";
@@ -49,25 +50,40 @@ export function parseACO(fileContent: string): ParseResult {
  *
  * A discriminated union on `valid`: when true, `frontmatter` is typed as
  * `ACOFrontmatter` and `errors` is null; when false, `frontmatter` is the raw
- * parsed record and `errors` holds the Zod error.
+ * parsed record and `errors` holds the Zod error. `warnings` lists spec
+ * guidance the object does not follow; warnings never make it invalid.
  */
 export type ValidatedParseResult =
-  | { valid: true; frontmatter: ACOFrontmatter; body: string; errors: null }
-  | { valid: false; frontmatter: Record<string, unknown>; body: string; errors: ZodError[] };
+  | { valid: true; frontmatter: ACOFrontmatter; body: string; errors: null; warnings: ValidationIssue[] }
+  | {
+      valid: false;
+      frontmatter: Record<string, unknown>;
+      body: string;
+      errors: ZodError[];
+      warnings: ValidationIssue[];
+    };
 
 /**
  * parseAndValidateACO — parse a raw .md file and validate its frontmatter.
  *
  * Runs parseACO then passes the frontmatter through the ACOFrontmatterSchema
- * Zod validator. Returns a discriminated result so callers can handle
- * validation failures without throwing.
+ * Zod validator, and checks `content_hash` (when present) against the body: a
+ * body edited after hashing is invalid (§3.5). Returns a discriminated result
+ * so callers can handle validation failures without throwing.
  */
 export function parseAndValidateACO(fileContent: string): ValidatedParseResult {
   const { frontmatter, body } = parseACO(fileContent);
   const parsed = ACOFrontmatterSchema.safeParse(frontmatter);
+  const warnings = acoWarnings(frontmatter);
 
-  if (parsed.success) {
-    return { valid: true, frontmatter: parsed.data, body, errors: null };
+  const errors: ZodError[] = parsed.success ? [] : [parsed.error];
+  const hashIssue = contentHashIssue(frontmatter, body);
+  if (hashIssue) {
+    errors.push(new ZodError([{ code: "custom", path: [hashIssue.path], message: hashIssue.message }]));
   }
-  return { valid: false, frontmatter, body, errors: [parsed.error] };
+
+  if (parsed.success && errors.length === 0) {
+    return { valid: true, frontmatter: parsed.data, body, errors: null, warnings };
+  }
+  return { valid: false, frontmatter, body, errors, warnings };
 }

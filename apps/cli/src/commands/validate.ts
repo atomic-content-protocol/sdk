@@ -9,34 +9,45 @@ import { CliError, EXIT } from "../utils/errors.js";
 import { startSpinner } from "../utils/spinner.js";
 import { createStorage } from "../utils/storage.js";
 
+type Issue = { path: string; message: string };
+
 interface Report {
   total: number;
   valid: number;
-  invalid: Array<{ id: string; errors: Array<{ path: string; message: string }> }>;
+  invalid: Array<{ id: string; errors: Issue[] }>;
+  /** Spec guidance not followed. Reported, never counted as invalid. */
+  warnings: Array<{ id: string; warnings: Issue[] }>;
+}
+
+/** Validates frontmatter and checks `content_hash` against the body. */
+function addToReport(report: Report, id: string, frontmatter: Record<string, unknown>, body: string): void {
+  const result = validateACO(frontmatter, body);
+  if (result.valid) report.valid++;
+  else report.invalid.push({ id, errors: result.errors ?? [] });
+  if (result.warnings.length > 0) report.warnings.push({ id, warnings: result.warnings });
 }
 
 async function validateFile(file: string): Promise<Report> {
   const raw = await readFile(file, "utf-8");
-  const { frontmatter } = parseACO(raw);
-  const result = validateACO(frontmatter);
-  if (result.valid) return { total: 1, valid: 1, invalid: [] };
-  const id = String(frontmatter["id"] ?? file);
-  return { total: 1, valid: 0, invalid: [{ id, errors: result.errors ?? [] }] };
+  const { frontmatter, body } = parseACO(raw);
+  const report: Report = { total: 1, valid: 0, invalid: [], warnings: [] };
+  addToReport(report, String(frontmatter["id"] ?? file), frontmatter, body);
+  return report;
 }
 
 function validateACOs(acos: ACO[]): Report {
-  const report: Report = { total: acos.length, valid: 0, invalid: [] };
+  const report: Report = { total: acos.length, valid: 0, invalid: [], warnings: [] };
   for (const aco of acos) {
-    const result = validateACO(aco.frontmatter);
-    if (result.valid) report.valid++;
-    else report.invalid.push({ id: String(aco.frontmatter["id"] ?? "unknown"), errors: result.errors ?? [] });
+    addToReport(report, String(aco.frontmatter["id"] ?? "unknown"), aco.frontmatter, aco.body);
   }
   return report;
 }
 
 export const validateCommand = new Command("validate")
   .argument("[path]", "vault directory or a single ACO .md file (default: current vault)")
-  .description("Validate ACOs against the ACP schema. Exit code 3 if any are invalid.")
+  .description(
+    "Validate ACOs against the ACP schema and check content_hash against the body. Exit code 3 if any are invalid; warnings do not fail."
+  )
   .option("--json", "Print the report as JSON", false)
   .action(async (path: string | undefined, options: { json: boolean }, cmd: Command) => {
     const target = path ? resolve(path) : undefined;
@@ -70,6 +81,14 @@ export const validateCommand = new Command("validate")
         }
       } else {
         console.log(chalk.green("\n  All ACOs are valid."));
+      }
+      if (report.warnings.length > 0) {
+        console.log();
+        console.log(chalk.yellow(`  Warnings: ${report.warnings.length} ACO(s)`));
+        for (const item of report.warnings) {
+          console.log(chalk.yellow(`  ${item.id}:`));
+          for (const w of item.warnings) console.log(chalk.dim(`    ${w.path}: ${w.message}`));
+        }
       }
     }
 
