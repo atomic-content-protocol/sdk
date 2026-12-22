@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Release this as a minor (0.5.0), not a patch: consumers that use the exported Zod schemas with their own Zod 3 have to change code (see Upgrade notes).
+Release this as a minor (0.5.0), not a patch: `core`, `enrichment` and `web` now require Node 22 or later, and consumers that use the exported Zod schemas with their own Zod 3 have to change code (see Upgrade notes).
 
 ### Security
 - **Website:** `astro` 7.3.8 → 7.5.3 and `@astrojs/starlight` 0.42.6 → 0.42.11 in `apps/website`. This clears the critical vite advisory (dev-server remote code execution, vite 8.3.4 → 8.4.5), the high undici advisories (undici 8.10.2 → 8.14.1, via unifont), and the zod advisory for the copies of zod nested under astro and `@astrojs/sitemap` (4.6.4/4.6.5 → 4.6.7). The built site is unchanged: the same files, and the same text, titles, meta tags, sitemap, redirects, `llms.txt`, `robots.txt` and Markdown pages (LAB-1852).
 - **`core` and `enrichment` move to Zod 4** (`zod` ^3.24.0 → ^4.6.7). Zod 3.25.76 carries a high advisory (memory exhaustion while validating oversized constrained collections) that is fixed only in 4.6.6 and later (LAB-1852).
-- **`enrichment` moves to `openai` 6** (^4.80.0 → ^6.49.0). openai 4.55 to 5.23 were flagged through their Zod 3 peer dependency. openai 7 also clears the advisory but requires Node 22, and these packages support Node 20, so 6.x is the target. `OpenAIProvider` calls the same Chat Completions and Embeddings endpoints; the only code change is a type guard for openai's new custom tool calls.
+- **`enrichment` moves to `openai` 7** (^4.80.0 → ^7.80.0). openai 4.55 to 5.23 were flagged through their Zod 3 peer dependency. `OpenAIProvider` calls the same Chat Completions and Embeddings endpoints; the only code change is a type guard for the custom tool calls openai added in 5.0.
+
+### Changed
+- **Node 22 or later is required** for `core`, `enrichment` and `web` (`engines.node` `>=22.0.0`; `web` was `>=20.12.0`, the others `>=20.0.0`). Node 20 is end-of-life since April 2026, and openai 7 requires Node 22. CI tests Node 22 and 24.
 
 ### Unchanged
 - `createACO`, `validateACO`, `parseAndValidateACO`, `ProviderRouter`, `UnifiedPipeline`, `BatchEnricher` and `estimateEnrichmentCost` keep their signatures, and every exported type except the four listed under Upgrade notes is structurally identical (157 of 161 exported types and signatures compared). The test suites pass without edits.
@@ -22,10 +25,11 @@ Release this as a minor (0.5.0), not a patch: consumers that use the exported Zo
 - The source of the deprecated `@atomic-content-protocol/cli` (`apps/cli`), `@atomic-content-protocol/mcp` (`packages/mcp`) and the shut-down hosted MCP server (`apps/server`) is removed from the repository; it stays in git history up to the `v0.4.0` tag. Nothing published changes: the deprecated 0.4.0 packages stay on npm and installable, and future releases cover `core`, `enrichment` and `web` only (LAB-1852).
 
 ### Upgrade notes
+- **Node 22 or later.** npm warns on install under Node 20 (an error with `engine-strict`), and openai 7 is not supported there.
 - **Exported schemas are Zod 4 schemas** (`ACOFrontmatterSchema`, `ACOEnvelopeSchema`, `ContainerFrontmatterSchema`, `CollectionFrontmatterSchema`, `AuthorSchema`, `TokenCountsSchema`, `RelationshipEdgeSchema`, `ProvenanceRecordSchema`, `ProvenanceMapSchema`, and `UnifiedOutputSchema` from `enrichment`). Calling their own methods (`.parse`, `.safeParse`, `.extend`) works as before. Embedding one in a schema built with your own Zod 3 (`z.array(RelationshipEdgeSchema)`), `z.infer` from Zod 3, and `zod-to-json-schema` on them no longer work: the first fails to compile and throws `def.type._parseSync is not a function` at runtime. Move to Zod 4 ^4.6.7, use `z.toJSONSchema` for JSON Schema, or use the exported TypeScript types (`ACOFrontmatter` and the rest, unchanged) instead of inferring from the schemas.
 - **`parseAndValidateACO` returns Zod 4 `ZodError`s** in `errors`. `.issues` still works. The `.errors` alias is gone; `instanceof ZodError` against your own Zod 3 is false; issues no longer carry `received`; `invalid_enum_value` and `invalid_literal` are now `invalid_value`.
 - **Validation messages read differently**, in `validateACO`'s `errors[].message` and in `ZodError` issues. Paths are unchanged. For example `Required` → `Invalid input: expected string, received undefined`; `Invalid enum value. Expected 'public' | …, received 'secret'` → `Invalid option: expected one of "public"|…`; `Number must be less than or equal to 1` → `Too big: expected number to be <=1`. Match on `path`, not on message text.
-- **`OpenAIProvider`'s injected `client` option** is typed against openai 6. Code passing an openai 4 client instance there gets a type error.
+- **`OpenAIProvider`'s injected `client` option** is typed against openai 7. Code passing an openai 4 client instance there gets a type error.
 - Zod 4 is tested against TypeScript 5.5 and later.
 
 ## [0.4.0] - 2026-12-22
