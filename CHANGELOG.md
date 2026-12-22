@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Extracted page text is now entity-decoded.** `fetchPageForUrl`, `fetchBodyForUrl` and `extractPageFromHtml` used to return body text with its HTML character references intact, and decoded only six named entities in the title and description. In 50 real pages fetched with 0.3.2, 36 page texts still carried `&quot;`, `&amp;`, `&#x27;`, `&nbsp;`, `&#8217;`, `&lt;`/`&gt;` and others, 5 titles kept entities, and summaries copied them (`Drill Surf &amp; Skate`). Body, title, description and the SPA fallback now go through one decoder covering decimal, hex and the HTML 4 named references (plus `&apos;`), applied once after tags are stripped: encoded markup such as `&lt;script&gt;` becomes the literal text `<script>` and is never parsed as HTML, and `&amp;lt;` stays `&lt;`. Unknown names are left as written.
+
+### Upgrade notes
+- **Behaviour change for link ACOs.** The same page now extracts to different text, so a link ACO re-created from a URL gets a different `content_hash` and slightly different `token_counts` than it did with 0.3.2. Anything that compares stored hashes of fetched pages will see them move once. Caches keyed on the URL are unaffected.
+
 ## [0.3.2] - 2026-10-22
 
 `@atomic-content-protocol/core` and `@atomic-content-protocol/enrichment` carry the change. `mcp`, `web` and `cli` move with them so the release stays a single tag.

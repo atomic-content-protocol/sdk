@@ -2,6 +2,7 @@ import { promises as dns } from "node:dns";
 import { isIP } from "node:net";
 
 import { FetchError, ValidationError } from "./errors.js";
+import { decodeHtmlEntities } from "./html-entities.js";
 
 const DEFAULT_MAX_CHARS = 100_000;
 const MAX_RESPONSE_BYTES = 10_000_000; // 10 MB hard cap, enforced on the stream
@@ -415,7 +416,10 @@ function stripComments(html: string): string {
  */
 const ZONE_MIN_TEXT_SHARE = 0.25;
 
-const flatten = (html: string): string => stripTags(html).replace(/\s+/g, " ").trim();
+// Entities are decoded here, once, after the tags are gone: `&lt;script&gt;` in
+// the page becomes the literal text `<script>` and is never parsed as markup.
+// Before whitespace is collapsed, so `&nbsp;` and `&#32;` collapse like spaces.
+const flatten = (html: string): string => decodeHtmlEntities(stripTags(html)).replace(/\s+/g, " ").trim();
 
 function extractText(html: string): string {
   let stripped = stripComments(html);
@@ -532,7 +536,11 @@ function spaFallback(html: string, url: string): string {
   const ogTitle = metaContent(html, "property", "og:title");
   const metaDesc = metaContent(html, "name", "description");
 
-  return [ogTitle ?? title, metaDesc, url].filter(Boolean).join(" — ");
+  return [ogTitle ?? title, metaDesc]
+    .filter((s): s is string => Boolean(s))
+    .map(decodeText)
+    .concat(url)
+    .join(" — ");
 }
 
 // ---------------------------------------------------------------------------
@@ -762,22 +770,16 @@ export function extractPageFromHtml(html: string, url: string, options?: { maxCh
 
   return {
     text: text.slice(0, maxChars),
-    ...(title ? { title: decodeEntities(title) } : {}),
+    ...(title ? { title: decodeText(title) } : {}),
     ...(ogImage ? { ogImage } : {}),
-    ...(description ? { description: decodeEntities(description) } : {}),
+    ...(description ? { description: decodeText(description) } : {}),
     url: finalUrl,
   };
 }
 
-/** Minimal HTML entity decoding for title/description strings. */
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ");
+/** Title and description: entities decoded, a no-break space read as a plain one. */
+function decodeText(s: string): string {
+  return decodeHtmlEntities(s).replace(/\u00a0/g, " ");
 }
 
 /**
