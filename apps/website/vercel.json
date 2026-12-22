@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/(?:[^.]*|.*\\.md)$",
+      "headers": {
+        "Vary": "Accept",
+        "Link": "</llms.txt>; rel=\"describedby\""
+      },
+      "continue": true
+    },
+    {
+      "src": "^/$",
+      "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+      "dest": "/index.md"
+    },
+    {
+      "src": "^/((?:[^/.]+/)*[^/.]+)/?$",
+      "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+      "dest": "/$1/index.md"
+    }
+  ]
+}

@@ -32,6 +32,8 @@ jobs:
         run: npx turbo lint
       - name: Build website
         run: npx turbo build --filter=acp-website
+      - name: Test website (llms.txt and Markdown pages)
+        run: npm test --workspace=acp-website
 
   build-and-test:
     name: Build & test (Node ${{ matrix.node-version }})

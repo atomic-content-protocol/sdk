@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { sidebar } from './src/sidebar.mjs';
 
 export default defineConfig({
   site: 'https://atomiccontentprotocol.org',
@@ -16,32 +17,8 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/atomic-content-protocol/sdk' },
       ],
-      sidebar: [
-        {
-          label: 'Getting Started',
-          items: [
-            { label: 'What are Atomic Content Objects?', slug: 'getting-started/what-is-acp' },
-            { label: 'Quick Start', slug: 'getting-started/quickstart' },
-          ],
-        },
-        {
-          label: 'Specification',
-          items: [
-            { label: 'ACO (Atomic Content Object)', slug: 'spec/aco' },
-            { label: 'Container', slug: 'spec/container' },
-            { label: 'Collection', slug: 'spec/collection' },
-            { label: 'Enrichment & Provenance', slug: 'spec/enrichment' },
-            { label: 'Relationships', slug: 'spec/relationships' },
-            { label: 'Access Model', slug: 'spec/access' },
-          ],
-        },
-        {
-          label: 'Examples',
-          items: [
-            { label: 'ACO Examples', slug: 'examples/aco-examples' },
-          ],
-        },
-      ],
+      sidebar,
+      routeMiddleware: './src/routeData.ts',
       components: {
         Footer: './src/components/Footer.astro',
       },
