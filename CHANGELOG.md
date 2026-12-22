@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 - **Behaviour change for link ACOs.** The same page now extracts to different text, so a link ACO re-created from a URL gets a different `content_hash` and slightly different `token_counts` than it did with 0.3.2. Anything that compares stored hashes of fetched pages will see them move once. Caches keyed on the URL are unaffected.
+- **Literal angle brackets in text.** Encoded markup now comes out as literal characters, so extracted text can contain `<script>` as text. Treat it as text: escape it, or sanitize it, before rendering it as HTML or as Markdown with raw HTML enabled.
 
 ## [0.3.2] - 2026-10-22
 
