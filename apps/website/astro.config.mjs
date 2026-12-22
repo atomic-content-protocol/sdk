@@ -3,9 +3,15 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   site: 'https://atomiccontentprotocol.org',
+  // Pages removed in LAB-1850; inbound links (old posts, stacklist.com/acp) land on the home page.
+  redirects: {
+    '/connect': '/',
+    '/benchmark': '/',
+    '/playground': '/',
+  },
   integrations: [
     starlight({
-      title: 'Atomic Content Protocol',
+      title: 'Atomic Content Objects',
       description: 'Atomic Content Objects are Markdown files with structured frontmatter.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/atomic-content-protocol/sdk' },
