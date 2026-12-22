@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-22
+
+A minor release because behaviour changes: extracted page text is entity-decoded (link ACO hashes move once), `content_hash` is verified, spec rules are reported as warnings, `web` serves ACOs only when asked, and `cli` and `mcp` are deprecated. All five packages move together so the release stays a single tag.
 
 ### Changed
 - **`@atomic-content-protocol/web`: `serveTo` defaults to `"none"`.** AI user agents that do not ask for Markdown now get the HTML page, like everyone else. The ACO still goes to `GET /<path>.md` and to `Accept: text/markdown` requests. Serving bots something other than the page without being asked is the pattern Google and Bing treat as cloaking, so it is now opt-in: pass `serveTo: "ai"` (assistants and AI crawlers) or `"ai_user"` (assistants only) to keep the old behaviour.
