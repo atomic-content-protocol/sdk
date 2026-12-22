@@ -1,8 +1,10 @@
 # acp-server
 
+> **Being shut down.** The hosted MCP server at `mcp.atomiccontentprotocol.org` is being shut down. Do not build on it. The code stays in this repository for reference. To create and enrich Atomic Content Objects, use [`@atomic-content-protocol/core`](../../packages/core) and [`@atomic-content-protocol/enrichment`](../../packages/enrichment).
+
 The hosted ACP enrichment server behind [`mcp.atomiccontentprotocol.org`](https://mcp.atomiccontentprotocol.org/mcp). A stateless, streamable-HTTP MCP endpoint that turns text or URLs into enriched Atomic Content Objects using the caller-free API key we pay for.
 
-Private to this repository (not published to npm). To run your own vault-backed server instead, use [`@atomic-content-protocol/mcp`](../../packages/mcp).
+Private to this repository (not published to npm). To run your own vault-backed server instead, use [`@atomic-content-protocol/mcp`](../../packages/mcp) (deprecated).
 
 ## Endpoints
 

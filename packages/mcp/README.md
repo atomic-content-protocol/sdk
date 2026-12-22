@@ -1,23 +1,14 @@
 # @atomic-content-protocol/mcp
 
+> **Deprecated.** `@atomic-content-protocol/mcp` is deprecated as of the next release and will get no further updates. Few people use it, and our work now goes into the libraries Stacklist runs on.
+>
+> Use these instead:
+> - [`@atomic-content-protocol/core`](https://www.npmjs.com/package/@atomic-content-protocol/core) to create, parse, validate and store Atomic Content Objects.
+> - [`@atomic-content-protocol/enrichment`](https://www.npmjs.com/package/@atomic-content-protocol/enrichment) to add model-written summary, tags and entities, each with a provenance record.
+
 MCP server for the [Atomic Content Protocol](https://atomiccontentprotocol.org) — exposes ACO operations as tools that AI agents can call via the [Model Context Protocol](https://modelcontextprotocol.io).
 
-## Try it free — hosted server
-
-A hosted MCP server is live at [`mcp.atomiccontentprotocol.org`](https://mcp.atomiccontentprotocol.org/mcp). Use it as a **custom connector** in Claude Desktop, Cursor, or any MCP-compatible client — **on us**. No install, no API keys, no setup. We cover the LLM costs.
-
-### Add to Claude Desktop
-
-Settings → Connectors → *Add custom connector*
-
-- **Name:** `ACP`
-- **URL:** `https://mcp.atomiccontentprotocol.org/mcp`
-
-The `enrich_url`, `enrich_content`, and `enrich_batch` tools are immediately available in any chat.
-
-Rate-limited to 50 enrichments/hour per client (a batch of N counts as N). For higher limits, private data, or self-hosting, use the package below and bring your own key.
-
-## Self-host
+## Usage
 
 ```bash
 npm install @atomic-content-protocol/mcp @atomic-content-protocol/core

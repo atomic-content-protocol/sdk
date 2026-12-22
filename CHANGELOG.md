@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Deprecated
+- **`@atomic-content-protocol/cli` and `@atomic-content-protocol/mcp`** are deprecated as of the next release and will get no further updates. Few people use them. Use `@atomic-content-protocol/core` and `@atomic-content-protocol/enrichment` instead. Their code is unchanged and stays in this repository.
+- **The hosted MCP server at `mcp.atomiccontentprotocol.org`** (`apps/server`) is being shut down.
+
+### Changed
+- The root README leads with Atomic Content Objects and the maintained packages, shows each package's status, and no longer carries the token-savings table, the Claude Desktop config or the MCP and CLI quick start.
+
 ## [0.3.2] - 2026-10-22
 
 `@atomic-content-protocol/core` and `@atomic-content-protocol/enrichment` carry the change. `mcp`, `web` and `cli` move with them so the release stays a single tag.
