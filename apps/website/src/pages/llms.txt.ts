@@ -6,7 +6,7 @@ import { sidebar } from "../sidebar.mjs";
 export const GET: APIRoute = async ({ site }) => {
   const docs = await getCollection("docs", ({ data }) => !data.draft);
   const body = llmsTxt({
-    site: site?.href ?? "https://atomiccontentprotocol.org/",
+    site: site?.href ?? "https://www.atomiccontentprotocol.org/",
     title: "Atomic Content Objects",
     description:
       "Atomic Content Objects are Markdown files with structured frontmatter. The frontmatter records what the content is, where it came from, when it was made, and which fields a model wrote. The specification is open under Apache-2.0.",
@@ -29,7 +29,7 @@ export const GET: APIRoute = async ({ site }) => {
       },
       {
         label: "Sitemap",
-        url: new URL("/sitemap-index.xml", site ?? "https://atomiccontentprotocol.org/").href,
+        url: new URL("/sitemap-index.xml", site ?? "https://www.atomiccontentprotocol.org/").href,
         description: "every HTML page on this site",
       },
     ],

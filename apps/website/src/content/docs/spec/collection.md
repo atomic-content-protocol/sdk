@@ -1,6 +1,6 @@
 ---
 title: Collection
-description: Schema reference for the ACP Collection object — a group of Containers.
+description: Schema reference for the Collection object, a group of Containers.
 ---
 
 A **Collection** is a group of Containers. It is the highest-level organizational primitive in ACP's hierarchy.

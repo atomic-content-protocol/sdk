@@ -3,7 +3,7 @@ import starlight from '@astrojs/starlight';
 import { sidebar } from './src/sidebar.mjs';
 
 export default defineConfig({
-  site: 'https://atomiccontentprotocol.org',
+  site: 'https://www.atomiccontentprotocol.org',
   // Pages removed in LAB-1850; inbound links (old posts, stacklist.com/acp) land on the home page.
   redirects: {
     '/connect': '/',
@@ -34,7 +34,7 @@ export default defineConfig({
         },
         {
           tag: 'meta',
-          attrs: { property: 'og:image', content: 'https://atomiccontentprotocol.org/og-default.png' },
+          attrs: { property: 'og:image', content: 'https://www.atomiccontentprotocol.org/og-default.png' },
         },
         {
           tag: 'meta',
@@ -54,7 +54,7 @@ export default defineConfig({
         },
         {
           tag: 'meta',
-          attrs: { name: 'twitter:image', content: 'https://atomiccontentprotocol.org/og-default.png' },
+          attrs: { name: 'twitter:image', content: 'https://www.atomiccontentprotocol.org/og-default.png' },
         },
         {
           tag: 'link',

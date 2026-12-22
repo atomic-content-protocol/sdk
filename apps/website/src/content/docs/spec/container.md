@@ -1,6 +1,6 @@
 ---
 title: Container
-description: Schema reference for the ACP Container object — an ordered group of ACOs.
+description: Schema reference for the Container object, an ordered group of Atomic Content Objects.
 ---
 
 A **Container** is an ordered group of ACOs with its own metadata, summary, and aggregate token counts. It is the mid-level organizational primitive in ACP's two-level hierarchy.
