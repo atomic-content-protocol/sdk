@@ -1,70 +1,45 @@
 ---
-title: Atomic Content Protocol
-description: An open standard that makes knowledge portable and readable by both humans and AI.
+title: Atomic Content Objects
+description: Atomic Content Objects are Markdown files with structured frontmatter.
 template: splash
 hero:
-  title: Atomic Content Protocol
-  tagline: An open standard that makes knowledge portable and readable by both humans and AI.
+  title: Atomic Content Objects
+  tagline: Markdown files with structured frontmatter. An open spec under Apache-2.0.
   actions:
-    - text: Get Started
+    - text: What they are
       link: /getting-started/what-is-acp/
       icon: right-arrow
       variant: primary
-    - text: View Spec
+    - text: Read the spec
       link: /spec/aco/
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
-
-## What is an ACO?
-
-An **Atomic Content Object** is a Markdown file with structured YAML frontmatter. Six required fields. Everything else optional. Readable in any text editor. Parseable by any LLM.
+An Atomic Content Object is one Markdown file. Its frontmatter records what the content is, where it came from, when it was made, and which fields a model wrote. Six fields are required. Everything else is optional.
 
 ```yaml
 ---
 id: "550e8400-e29b-41d4-a716-446655440000"
 acp_version: "0.2"
 object_type: "aco"
-source_type: "manual"
+source_type: "link"
 created: "2026-04-10T12:00:00Z"
 author: { id: "user-1", name: "Your Name" }
-title: "My First ACO"
-tags: ["example"]
+source_url: "https://example.com/article"
+title: "My first Atomic Content Object"
 ---
 
-Your knowledge content here.
+The content, in plain Markdown.
 ```
 
-<CardGrid>
-  <Card title="Portable" icon="document">
-    Every ACO is a valid Markdown file. Works in Obsidian, any text editor, any static site generator — no proprietary tooling required.
-  </Card>
-  <Card title="AI-Ready" icon="rocket">
-    Token counts, summaries, typed entities, and agent permissions — everything AI needs to make smart decisions without reading the full content.
-  </Card>
-  <Card title="Provenance Built-In" icon="approve-check">
-    Every auto-generated field carries provenance: which model created it, when, at what confidence. You always know what is human and what is machine.
-  </Card>
-  <Card title="Open Standard" icon="open-book">
-    ACP is a protocol, not a product. Apache 2.0 licensed. Anyone can implement it.
-  </Card>
-</CardGrid>
+## Why Stacklist uses them
 
-## Three ways to create an ACO
+Stacklist stores its cards as Atomic Content Objects. We are building on them so that every fact and summary sentence Stacklist writes carries the passage it came from, which anyone can recheck against the original page.
 
-### 1. Write one by hand (zero dependencies)
+## Read next
 
-Create any `.md` file with the 6 required frontmatter fields. That is a valid ACO.
-
-### 2. Use the CLI
-
-```bash
-npx @atomic-content-protocol/cli init ./my-vault
-npx @atomic-content-protocol/cli --vault ./my-vault create --title "My First ACO" --body "..."
-npx @atomic-content-protocol/cli --vault ./my-vault enrich <id>   # id printed by create
-```
-
-### 3. Use the Stacklist MCP (zero-setup enrichment)
-
-Call `enrich_content` or `enrich_url` — pass in content, get back a fully enriched ACO with tags, summary, entities, and provenance.
+- [What are Atomic Content Objects?](/getting-started/what-is-acp/)
+- [Quick Start](/getting-started/quickstart/)
+- [Field reference](/spec/aco/)
+- [Enrichment and provenance](/spec/enrichment/)
+- [Examples](/examples/aco-examples/)

@@ -3,10 +3,16 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   site: 'https://atomiccontentprotocol.org',
+  // Pages removed in LAB-1850; inbound links (old posts, stacklist.com/acp) land on the home page.
+  redirects: {
+    '/connect': '/',
+    '/benchmark': '/',
+    '/playground': '/',
+  },
   integrations: [
     starlight({
-      title: 'Atomic Content Protocol',
-      description: 'An open standard that makes knowledge portable and readable by both humans and AI.',
+      title: 'Atomic Content Objects',
+      description: 'Atomic Content Objects are Markdown files with structured frontmatter.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/atomic-content-protocol/sdk' },
       ],
@@ -14,14 +20,8 @@ export default defineConfig({
         {
           label: 'Getting Started',
           items: [
-            { label: 'What is ACP?', slug: 'getting-started/what-is-acp' },
+            { label: 'What are Atomic Content Objects?', slug: 'getting-started/what-is-acp' },
             { label: 'Quick Start', slug: 'getting-started/quickstart' },
-          ],
-        },
-        {
-          label: 'Connect',
-          items: [
-            { label: 'Connect to Claude', slug: 'connect' },
           ],
         },
         {
@@ -39,18 +39,6 @@ export default defineConfig({
           label: 'Examples',
           items: [
             { label: 'ACO Examples', slug: 'examples/aco-examples' },
-          ],
-        },
-        {
-          label: 'Benchmark',
-          items: [
-            { label: 'Token Savings', slug: 'benchmark' },
-          ],
-        },
-        {
-          label: 'Playground',
-          items: [
-            { label: 'Try ACP', link: '/playground' },
           ],
         },
       ],
