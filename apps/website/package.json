@@ -9,8 +9,8 @@
     "test": "node --test src/*.test.ts"
   },
   "dependencies": {
-    "astro": "^7.3.2",
-    "@astrojs/starlight": "^0.42.0",
+    "astro": "^7.5.3",
+    "@astrojs/starlight": "^0.42.11",
     "sharp": "^0.35.4"
   }
 }

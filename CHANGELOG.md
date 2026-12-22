@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Website:** `astro` 7.3.8 → 7.5.3 and `@astrojs/starlight` 0.42.6 → 0.42.11 in `apps/website`. This clears the critical vite advisory (dev-server remote code execution, vite 8.3.4 → 8.4.5), the high undici advisories (undici 8.10.2 → 8.14.1, via unifont), and the zod advisory for the copies of zod nested under astro and `@astrojs/sitemap` (4.6.4/4.6.5 → 4.6.7). The built site is unchanged: the same files, and the same text, titles, meta tags, sitemap, redirects, `llms.txt`, `robots.txt` and Markdown pages (LAB-1852).
+
 ### Removed
 - The source of the deprecated `@atomic-content-protocol/cli` (`apps/cli`), `@atomic-content-protocol/mcp` (`packages/mcp`) and the shut-down hosted MCP server (`apps/server`) is removed from the repository; it stays in git history up to the `v0.4.0` tag. Nothing published changes: the deprecated 0.4.0 packages stay on npm and installable, and future releases cover `core`, `enrichment` and `web` only (LAB-1852).
 
