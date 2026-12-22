@@ -48,7 +48,7 @@ Objects can be grouped into an ordered [Container](/spec/container/), and Contai
 
 ## Why Stacklist uses them
 
-Stacklist uses Atomic Content Objects so that every fact and summary sentence can carry the passage it came from. Anyone can recheck that passage against the original page.
+Stacklist stores its cards as Atomic Content Objects. We are building on them so that every fact and summary sentence Stacklist writes carries the passage it came from, which anyone can recheck against the original page.
 
 ## License
 

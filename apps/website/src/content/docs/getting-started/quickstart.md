@@ -1,9 +1,9 @@
 ---
 title: Quick Start
-description: Three ways to create your first Atomic Content Object.
+description: "Two ways to create your first Atomic Content Object: by hand, or with the TypeScript libraries."
 ---
 
-An ACO is just a Markdown file with structured YAML frontmatter. You can create one right now with a text editor — no dependencies required.
+An Atomic Content Object is a Markdown file with structured YAML frontmatter. You can write one in any text editor, with no dependencies, or create one with the TypeScript libraries.
 
 ---
 
@@ -73,90 +73,41 @@ Content here.
 
 ---
 
-## Path 2: Use the CLI
+## Path 2: Use the libraries
 
-The ACP CLI scaffolds and enriches ACOs from the command line.
-
-### Initialize a vault
+Install the core library, and the enrichment library if you want model-written fields:
 
 ```bash
-npx @atomic-content-protocol/cli init ./my-vault
+npm install @atomic-content-protocol/core @atomic-content-protocol/enrichment
 ```
 
-This creates a directory with a `.acp/` config folder. ACOs you create in this directory will automatically get the right structure.
+Create, validate and store an object:
 
-### Create an ACO
+```typescript
+import { createACO, validateACO, FilesystemAdapter } from "@atomic-content-protocol/core";
 
-```bash
-npx @atomic-content-protocol/cli create --title "My First ACO" --source-type manual
+const aco = await createACO({
+  title: "My first Atomic Content Object",
+  body: "Content here...",
+  source_type: "manual",
+  author: { id: "user-1", name: "Your Name" },
+});
+
+const { valid, errors, warnings } = validateACO(aco.frontmatter, aco.body);
+
+await new FilesystemAdapter("./vault").putACO(aco);
 ```
 
-This creates a new `.md` file pre-populated with a generated UUID, the current timestamp, and all required fields. Open the file to add your content.
+Add a summary, tags, entities, classification and language, each with a provenance record that names the model (set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` first):
 
-For a link-based ACO, pass a URL and the CLI will fetch and extract the content:
+```typescript
+import { ProviderRouter, UnifiedPipeline } from "@atomic-content-protocol/enrichment";
 
-```bash
-npx @atomic-content-protocol/cli create --url "https://example.com/article"
+const router = ProviderRouter.fromConfig({ anthropic: { apiKey: process.env.ANTHROPIC_API_KEY! } });
+const { aco: enriched } = await new UnifiedPipeline().enrich(aco, router);
 ```
 
-### Enrich an ACO
-
-Once a file has content, enrich it with AI-generated metadata. `acp create` prints the new ACO's id; pass that id to `enrich` (set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` first):
-
-```bash
-npx @atomic-content-protocol/cli --vault ./my-vault enrich <id>
-```
-
-This adds `summary`, `tags`, `key_entities`, `classification` and `language` — all with per-field provenance records showing which model generated each field. Fields you wrote by hand are never overwritten unless you pass `--force`.
-
-To enrich every ACO in a vault, with an optional spend cap:
-
-```bash
-npx @atomic-content-protocol/cli --vault ./my-vault enrich-batch --max-cost 0.50
-```
-
-### Validate
-
-Check that your ACOs are spec-compliant:
-
-```bash
-npx @atomic-content-protocol/cli validate ./my-vault/my-first-aco.md
-```
-
----
-
-## Path 3: Use the Stacklist MCP
-
-The Stacklist MCP server provides zero-setup ACO enrichment. If you have an MCP-compatible client (Claude Desktop, Cursor, or any MCP host), you can enrich content immediately.
-
-### Enrich a URL
-
-```
-Tool: enrich_url
-Input: { "url": "https://example.com/article" }
-```
-
-Returns a fully enriched ACO with `title`, `summary`, `tags`, `key_entities`, `token_counts`, and complete per-field provenance.
-
-### Enrich raw content
-
-```
-Tool: enrich_content
-Input: {
-  "content": "Your text content here...",
-  "source_type": "manual",
-  "title": "My ACO"
-}
-```
-
-### Enrich several items at once
-
-```
-Tool: enrich_batch
-Input: { "items": [{ "url": "https://example.com/a" }, { "content": "Raw text..." }] }
-```
-
-Up to 10 items per call; each item counts against the hourly rate limit. To capture LLM conversation output as an ACO (`source_type: "llm_capture"` with a `source_context`), use the self-hosted server's `create_aco` tool or `createACO()` from `@atomic-content-protocol/core`.
+Fields you wrote by hand are never overwritten.
 
 ---
 
