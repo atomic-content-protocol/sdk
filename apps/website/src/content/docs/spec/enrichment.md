@@ -1,6 +1,6 @@
 ---
 title: Enrichment & Provenance
-description: How ACP handles AI-generated fields, dual confidence scoring, and per-field provenance tracking.
+description: How Atomic Content Objects record AI-generated fields, dual confidence scores, and per-field provenance.
 ---
 
 Enrichment is the process of adding AI-generated metadata to an ACO — summary, tags, entities, token counts. ACP's enrichment model has two defining properties:
