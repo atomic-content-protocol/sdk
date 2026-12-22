@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The spec lists `uploaded_image` in §3.3, matching the schema.
 - CI pack-checks `packages/web` too, and the check now fails when a package would publish broken files: a `main`, `types`, `bin` or `exports` target missing from the tarball, or a `files` entry that matches nothing (`scripts/check-pack.mjs`).
 - **Extracted page text is now entity-decoded.** `fetchPageForUrl`, `fetchBodyForUrl` and `extractPageFromHtml` used to return body text with its HTML character references intact, and decoded only six named entities in the title and description. In 50 real pages fetched with 0.3.2, 36 page texts still carried `&quot;`, `&amp;`, `&#x27;`, `&nbsp;`, `&#8217;`, `&lt;`/`&gt;` and others, 5 titles kept entities, and summaries copied them (`Drill Surf &amp; Skate`). Body, title, description and the SPA fallback now go through one decoder covering decimal, hex and the HTML 4 named references (plus `&apos;`), applied once after tags are stripped: encoded markup such as `&lt;script&gt;` becomes the literal text `<script>` and is never parsed as HTML, and `&amp;lt;` stays `&lt;`. Unknown names are left as written.
+- The root README leads with Atomic Content Objects and the maintained packages, shows each package's status, and no longer carries the token-savings table, the Claude Desktop config or the MCP and CLI quick start.
+
+### Deprecated
+- **`@atomic-content-protocol/cli` and `@atomic-content-protocol/mcp`** are deprecated as of the next release and will get no further updates. Few people use them. Use `@atomic-content-protocol/core` and `@atomic-content-protocol/enrichment` instead. Their code is unchanged and stays in this repository.
+- **The hosted MCP server at `mcp.atomiccontentprotocol.org`** (`apps/server`) is being shut down.
 
 ### Upgrade notes
 - Sites using `handleWithACP` without `serveTo` stop sending ACOs to AI user agents that do not request Markdown. Set `serveTo: "ai"` to keep serving them.

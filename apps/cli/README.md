@@ -1,5 +1,11 @@
 # @atomic-content-protocol/cli
 
+> **Deprecated.** `@atomic-content-protocol/cli` is deprecated as of the next release and will get no further updates. Few people use it, and our work now goes into the libraries Stacklist runs on.
+>
+> Use these instead:
+> - [`@atomic-content-protocol/core`](https://www.npmjs.com/package/@atomic-content-protocol/core) to create, parse, validate and store Atomic Content Objects.
+> - [`@atomic-content-protocol/enrichment`](https://www.npmjs.com/package/@atomic-content-protocol/enrichment) to add model-written summary, tags and entities, each with a provenance record.
+
 Command-line tool for the [Atomic Content Protocol](https://atomiccontentprotocol.org) — create, validate, enrich, search, and serve ACOs from your terminal.
 
 ## Install
