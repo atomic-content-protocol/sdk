@@ -130,7 +130,9 @@ export class OpenAIProvider implements IEnrichmentProvider {
     );
 
     const toolCall = response.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall || toolCall.function.name !== schema.name) {
+    // openai >= 5 types a tool call as a function or a custom call; only a
+    // function call carries `function`.
+    if (!toolCall || !("function" in toolCall) || toolCall.function.name !== schema.name) {
       throw new Error(`No structured output returned from ${this.model}`);
     }
 
