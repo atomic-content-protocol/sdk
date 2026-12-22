@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-22
 
-Release this as a minor (0.5.0), not a patch: `core`, `enrichment` and `web` now require Node 22 or later, and consumers that use the exported Zod schemas with their own Zod 3 have to change code (see Upgrade notes).
+A minor release because it breaks compatibility: `core`, `enrichment` and `web` now require Node 22 or later, and consumers that use the exported Zod schemas with their own Zod 3 have to change code (see Upgrade notes). It clears every high and critical dependency advisory. Only `core`, `enrichment` and `web` are released from now on.
 
 ### Security
 - **Website:** `astro` 7.3.8 → 7.5.3 and `@astrojs/starlight` 0.42.6 → 0.42.11 in `apps/website`. This clears the critical vite advisory (dev-server remote code execution, vite 8.3.4 → 8.4.5), the high undici advisories (undici 8.10.2 → 8.14.1, via unifont), and the zod advisory for the copies of zod nested under astro and `@astrojs/sitemap` (4.6.4/4.6.5 → 4.6.7). The built site is unchanged: the same files, and the same text, titles, meta tags, sitemap, redirects, `llms.txt`, `robots.txt` and Markdown pages (LAB-1852).
