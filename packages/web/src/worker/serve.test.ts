@@ -92,8 +92,17 @@ describe("handleWithACP", () => {
     expect(hit.served_format).toBe("html");
   });
 
-  it("gives AI agents the ACO", async () => {
-    const { response, body, hit } = await run(get("/about", { "user-agent": UA.chatgptUser }));
+  it("gives AI agents without Accept: text/markdown the page by default", async () => {
+    for (const ua of [UA.chatgptUser, UA.gptBot]) {
+      const { response, body, hit } = await run(get("/about", { "user-agent": ua }));
+      expect(body).toContain("<html>");
+      expect(response.headers.get("content-type")).toContain("text/html");
+      expect(hit.served_format).toBe("html");
+    }
+  });
+
+  it("gives AI agents the ACO when serveTo opts them in", async () => {
+    const { response, body, hit } = await run(get("/about", { "user-agent": UA.chatgptUser }), "ai");
     expect(body).toContain("We bake bread.");
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(response.headers.get("link")).toContain('rel="canonical"');
@@ -108,6 +117,7 @@ describe("handleWithACP", () => {
 
   it("respects serveTo", async () => {
     expect((await run(get("/about", { "user-agent": UA.gptBot }), "ai_user")).hit.served_format).toBe("html");
+    expect((await run(get("/about", { "user-agent": UA.chatgptUser }), "ai_user")).hit.served_format).toBe("aco");
     expect((await run(get("/about", { "user-agent": UA.chatgptUser }), "none")).hit.served_format).toBe("html");
   });
 
@@ -133,6 +143,7 @@ describe("handleWithACP", () => {
     const hits: Hit[] = [];
     const agent = await handleWithACP(get("/contact", { "user-agent": UA.chatgptUser }), {
       fetchPage: spa,
+      serveTo: "ai",
       onHit: (h) => void hits.push(h),
     });
     expect(agent.headers.get("content-type")?.toLowerCase()).toContain("text/html");

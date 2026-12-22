@@ -120,6 +120,25 @@ describe("acp (built binary)", () => {
     // The index keeps the id until rebuilt; a delete via adapter is exercised elsewhere.
   });
 
+  it("validate exits 3 when a body was edited after hashing", async () => {
+    const created = await acp(["create", "--title", "Hashed", "--body", "The original body.", "--json"]);
+    expect(created.code).toBe(0);
+    const id = JSON.parse(created.stdout).id as string;
+    const file = path.join(vault, `${id}.md`);
+
+    const ok = await acp(["validate", file, "--json"]);
+    expect(ok.code).toBe(0);
+
+    await fs.writeFile(file, (await fs.readFile(file, "utf8")).replace("The original body.", "An edited body."));
+    const r = await acp(["validate", file, "--json"]);
+    expect(r.code).toBe(3);
+    const report = JSON.parse(r.stdout);
+    expect(report.invalid[0].errors).toEqual([
+      { path: "content_hash", message: expect.stringMatching(/does not match the body/) },
+    ]);
+    await fs.rm(file);
+  });
+
   it("usage errors are one line with exit 2; no stack traces", async () => {
     const st = await acp(["create", "--title", "x", "--source-type", "bogus"]);
     expect(st.code).toBe(2);

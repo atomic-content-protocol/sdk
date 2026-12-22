@@ -49,7 +49,7 @@ Who gets what:
 |---|---|
 | `GET /about.md` | the ACO |
 | `Accept: text/markdown` preferred over HTML | the ACO |
-| AI assistants and AI crawlers (`serveTo: "ai"`, default) | the ACO |
+| AI assistants and AI crawlers, only with `serveTo: "ai"` (default `"none"`) | the ACO; otherwise the page |
 | Search crawlers (Googlebot, Bingbot…) and people | the page, always |
 
 Every HTML page gets `Link: </about.md>; rel="alternate"; type="text/markdown"`. ACO responses carry `rel="canonical"` back to the page and `Vary: Accept, User-Agent`. Agents are classified by Cloudflare's `verifiedBotCategory` first, then by user agent.

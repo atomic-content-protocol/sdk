@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createACO } from "../index.js";
 import { FetchError, ValidationError } from "./errors.js";
-import { fetchBodyForUrl, fetchPageForUrl, isBlockedAddress, isExtractionTooThin } from "./fetch-url.js";
+import {
+  extractPageFromHtml,
+  fetchBodyForUrl,
+  fetchPageForUrl,
+  isBlockedAddress,
+  isExtractionTooThin,
+} from "./fetch-url.js";
 
 const AUTHOR = { id: "test", name: "Test" };
 
@@ -770,7 +776,7 @@ describe("fetchPageForUrl — adversarial HTML stays fast", () => {
     const page = await fetchPageForUrl("https://example.com/ok");
     expect(page.title).toBe("OG");
     expect(page.description).toBe("D");
-    expect(page.text).toBe("Hi Body &amp; text"); // article zone wins; <navigation-menu> is not <nav>
+    expect(page.text).toBe("Hi Body & text"); // article zone wins; <navigation-menu> is not <nav>
   });
 });
 
@@ -1073,5 +1079,62 @@ describe("isExtractionTooThin", () => {
     const aco = await createACO({ body: "Check the Q3 numbers.", source_type: "manual", author: AUTHOR });
     expect(aco.frontmatter["fetch_status"]).toBeUndefined();
     expect(aco.body).toBe("Check the Q3 numbers.");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// HTML entities — decoded once, after tag stripping (LAB-1849)
+// ---------------------------------------------------------------------------
+
+describe("extractPageFromHtml — HTML entities", () => {
+  // Every entity measured in 50 real pages fetched with 0.3.2.
+  const html = `<html><head>
+    <title>Drill Surf &amp; Skate &#8211; Shop</title>
+    <meta name="description" content="Full Mile Beer Company &amp; Kitchen&#x27;s &quot;menu&quot;&nbsp;&rarr; now" />
+  </head><body><article>
+    <p>She said &quot;hello&quot; &amp; left. It&#x27;s fine&nbsp;today.</p>
+    <p>Don&#8217;t compare 1 &lt; 2 &gt; 0.&#32;Next&#32;&#8594; step &#8211; done.</p>
+    <p>Brand&reg; and the author&rsquo;s note.</p>
+  </article></body></html>`;
+
+  it("leaves no named, decimal or hex entity in text, title or description", () => {
+    const page = extractPageFromHtml(html, "https://example.com/e");
+    const entity = /&(?:[A-Za-z][A-Za-z0-9]*|#\d+|#[xX][0-9a-fA-F]+);/;
+    expect(page.text).not.toMatch(entity);
+    expect(page.title).not.toMatch(entity);
+    expect(page.description).not.toMatch(entity);
+  });
+
+  it("decodes each measured entity to its character", () => {
+    const page = extractPageFromHtml(html, "https://example.com/e");
+    expect(page.text).toBe(
+      'She said "hello" & left. It\'s fine today. Don\u2019t compare 1 < 2 > 0. Next \u2192 step \u2013 done. Brand\u00ae and the author\u2019s note.'
+    );
+    expect(page.title).toBe("Drill Surf & Skate \u2013 Shop");
+    expect(page.description).toBe('Full Mile Beer Company & Kitchen\'s "menu" \u2192 now');
+  });
+
+  it("turns encoded markup into literal text and never parses it as HTML", () => {
+    const page = extractPageFromHtml(
+      "<html><body><article><p>Use &lt;script&gt;alert(1)&lt;/script&gt; and &lt;b&gt;bold&lt;/b&gt;.</p></article></body></html>",
+      "https://example.com/s"
+    );
+    expect(page.text).toBe("Use <script>alert(1)</script> and <b>bold</b>.");
+  });
+
+  it("decodes once: a double-encoded entity keeps one level of encoding", () => {
+    const page = extractPageFromHtml(
+      "<html><body><p>&amp;lt;p&amp;gt; and &amp;amp;</p></body></html>",
+      "https://example.com/d"
+    );
+    expect(page.text).toBe("&lt;p&gt; and &amp;");
+  });
+
+  it("decodes the SPA fallback built from meta tags", () => {
+    const page = extractPageFromHtml(
+      '<html><head><title>Caf&eacute; &amp; Bar</title><meta name="description" content="It&#8217;s open"></head><body></body></html>',
+      "https://example.com/spa"
+    );
+    expect(page.text).toBe("Caf\u00e9 & Bar \u2014 It\u2019s open \u2014 https://example.com/spa");
   });
 });

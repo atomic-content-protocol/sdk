@@ -51,12 +51,9 @@ jobs:
         run: npx turbo build --filter='@atomic-content-protocol/*' --filter=acp-server
       - name: Test
         run: npx turbo test --filter='@atomic-content-protocol/*' --filter=acp-server
-      - name: Pack publishable packages (catches broken `files`/`exports`)
+      - name: Pack publishable packages (fails on broken `files`/`exports`/`bin`)
         if: matrix.node-version == 22
-        run: |
-          for p in packages/core packages/enrichment packages/mcp apps/cli; do
-            (cd "$p" && npm pack --dry-run --json | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const [p]=JSON.parse(d);console.log(p.name, p.version, p.files.length, "files", (p.size/1024).toFixed(0)+"kB")})')
-          done
+        run: node scripts/check-pack.mjs packages/core packages/enrichment packages/mcp packages/web apps/cli
 
   audit:
     name: Dependency audit
