@@ -44,10 +44,8 @@ Six fields are required. Everything else is optional. The full field reference i
 | [`@atomic-content-protocol/core`](packages/core) | Maintained | Schema, validation, parse and serialize, storage adapters. No AI dependencies. |
 | [`@atomic-content-protocol/enrichment`](packages/enrichment) | Maintained | Model-written summary, tags, entities, classification and language, each with a provenance record. |
 | [`@atomic-content-protocol/web`](packages/web) | Maintained | Turns every page of a website into an Atomic Content Object at build time. |
-| [`@atomic-content-protocol/mcp`](packages/mcp) | Deprecated | MCP server for a local vault. Use `core` and `enrichment` instead. |
-| [`@atomic-content-protocol/cli`](apps/cli) | Deprecated | Command-line tool. Use `core` and `enrichment` instead. |
 
-`mcp` and `cli` are deprecated as of the next release and will get no further updates. The hosted MCP server at `mcp.atomiccontentprotocol.org` is being shut down.
+`@atomic-content-protocol/cli` and `@atomic-content-protocol/mcp` are deprecated on npm; their published versions stay installable, and their source is in git history up to the [`v0.4.0`](https://github.com/atomic-content-protocol/sdk/tree/v0.4.0) tag. Use `core` and `enrichment` instead. The hosted MCP server at `mcp.atomiccontentprotocol.org` is shut down.
 
 ---
 
@@ -235,10 +233,7 @@ packages/
   core/        # @atomic-content-protocol/core
   enrichment/  # @atomic-content-protocol/enrichment
   web/         # @atomic-content-protocol/web
-  mcp/         # @atomic-content-protocol/mcp (deprecated)
 apps/
-  cli/         # @atomic-content-protocol/cli (deprecated)
-  server/      # hosted MCP server (being shut down)
   website/     # atomiccontentprotocol.org
 examples/
   demo-enrich-url.ts

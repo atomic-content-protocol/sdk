@@ -37,7 +37,7 @@ jobs:
       - name: Verify tag matches package versions
         run: |
           TAG="${GITHUB_REF_NAME#v}"
-          for p in packages/core packages/enrichment packages/mcp packages/web apps/cli; do
+          for p in packages/core packages/enrichment packages/web; do
             V=$(node -p "require('./$p/package.json').version")
             if [ "$V" != "$TAG" ]; then echo "::error::$p is $V but tag is $TAG"; exit 1; fi
           done
@@ -66,9 +66,3 @@ jobs:
       # package that already exists) doesn't stop the rest.
       - name: Publish @atomic-content-protocol/web
         run: cd packages/web && ../../.github/scripts/publish-once.sh
-
-      - name: Publish @atomic-content-protocol/mcp
-        run: cd packages/mcp && ../../.github/scripts/publish-once.sh
-
-      - name: Publish @atomic-content-protocol/cli
-        run: cd apps/cli && ../../.github/scripts/publish-once.sh
