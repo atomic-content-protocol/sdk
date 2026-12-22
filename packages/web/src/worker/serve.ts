@@ -8,8 +8,10 @@ import { type Agent, classifyAgent, isAI, isSearchCrawler } from "./classify.js"
  *  1. `GET /about.md`                   → the ACO, to anyone.
  *  2. `Accept: text/markdown` preferred → the ACO. An agent that asks for
  *     Markdown gets ACP without knowing ACP exists.
- *  3. AI agents (assistants fetching for a person, AI crawlers) → the ACO, when
- *     `serveTo` includes them. Same content as the page, a fraction of the tokens.
+ *  3. AI agents (assistants fetching for a person, AI crawlers) → the ACO, only
+ *     when `serveTo` opts them in. Off by default: answering a bot's user agent
+ *     with something other than the page, when it did not ask, is the pattern
+ *     search engines treat as cloaking.
  *  4. Search crawlers (Googlebot, Bingbot…) and people → the normal page, always.
  *     Search engines must see what people see; serving them anything else is cloaking.
  *
@@ -44,8 +46,8 @@ export interface ACPOptions {
   fetchACO?: (url: URL, request: Request) => Promise<Response>;
   /**
    * Which agents get the ACO instead of the page without asking for Markdown:
-   * "ai" (assistants and AI crawlers, the default), "ai_user" (only assistants
-   * fetching for a person) or "none" (only explicit `.md` and Accept requests).
+   * "none" (the default: only explicit `.md` and Accept requests), "ai_user"
+   * (also assistants fetching for a person) or "ai" (also AI crawlers).
    */
   serveTo?: "ai" | "ai_user" | "none";
   /** Called once per request after the response is chosen. Use it for measurement. */
@@ -116,7 +118,7 @@ export async function handleWithACP(request: Request, options: ACPOptions): Prom
       ? undefined
       : prefersMarkdown(request.headers.get("accept"))
         ? "accept"
-        : wantsACO(agent, options.serveTo ?? "ai")
+        : wantsACO(agent, options.serveTo ?? "none")
           ? "agent"
           : undefined;
   let looked: boolean | undefined;

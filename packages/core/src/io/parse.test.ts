@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeContentHash } from "../utils/hash.js";
 import { parseACO, parseAndValidateACO } from "./parse.js";
 import { serializeACO } from "./serialize.js";
 
@@ -197,5 +198,49 @@ describe("parseAndValidateACO", () => {
     const result = parseAndValidateACO(raw);
     expect(result.valid).toBe(true);
     expect(result.body.trim()).toBe("");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// parseAndValidateACO — content_hash and warnings (LAB-1841)
+// ---------------------------------------------------------------------------
+
+describe("parseAndValidateACO — content_hash", () => {
+  const body = "The original body.";
+  const hashed = { ...VALID_FRONTMATTER, content_hash: computeContentHash(body) };
+
+  it("accepts a body that matches its content_hash", () => {
+    const result = parseAndValidateACO(serializeACO(hashed, body));
+    expect(result.valid).toBe(true);
+  });
+
+  it("rejects a body edited after hashing", () => {
+    const result = parseAndValidateACO(serializeACO(hashed, "The original body, edited."));
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      const issues = result.errors.flatMap((e) => e.issues);
+      expect(issues).toHaveLength(1);
+      expect(issues[0]?.path).toEqual(["content_hash"]);
+      expect(issues[0]?.message).toMatch(/does not match the body/);
+    }
+  });
+
+  it("ignores whitespace and line-ending differences the hash normalises away", () => {
+    const result = parseAndValidateACO(serializeACO(hashed, `\r\n  ${body}\r\n\r\n`));
+    expect(result.valid).toBe(true);
+  });
+});
+
+describe("parseAndValidateACO — warnings", () => {
+  it("warns, without failing, on a missing companion field and a timestamp without a timezone", () => {
+    const fm = { ...VALID_FRONTMATTER, source_type: "link", created: "2026-04-13T00:00:00" };
+    const result = parseAndValidateACO(serializeACO(fm, "body"));
+    expect(result.valid).toBe(true);
+    expect(result.warnings.map((w) => w.path).sort()).toEqual(["created", "source_url"]);
+  });
+
+  it("has no warnings for a well-formed ACO", () => {
+    const result = parseAndValidateACO(serializeACO(VALID_FRONTMATTER, "body"));
+    expect(result.warnings).toEqual([]);
   });
 });
