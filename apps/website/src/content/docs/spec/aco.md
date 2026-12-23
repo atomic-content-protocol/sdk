@@ -468,7 +468,7 @@ A receipt:
 | `quote` | string (1 to 600 characters) | **Yes** | The exact substring of the source text. Never model output. |
 | `start` | integer | **Yes** | Character offset of `quote` in the source text. |
 | `end` | integer | **Yes** | Exclusive end offset; `end - start` equals the length of `quote`. |
-| `url` | string | **Yes** | The page the source text was read from. |
+| `url` | string | **Yes** | The page the source text was read from, as an absolute `http` or `https` URL with no surrounding whitespace. |
 | `read_at` | string (ISO 8601) | **Yes** | When the source text was read. |
 | `extractor` | string | **Yes** | The extractor that produced the source text, e.g. `"acp-core-extract/1"`; text from a fallback such as a real browser is marked, e.g. `"acp-core-extract/1+fallback"`. |
 | `content_hash` | string | **Yes** | `"sha256:"` and 64 lowercase hex digits: the SHA-256 of the normalised source text the offsets refer to. |
@@ -477,7 +477,7 @@ The fields:
 
 | Field | Type | Description |
 |---|---|---|
-| `receipts` | object | Receipts keyed by the field they back. `receipts.summary` is a list with one entry per summary sentence: `start` and `end` (offsets in `summary`), `text` (that sentence), and 1 to 8 `receipts`. |
+| `receipts` | object | Receipts keyed by the field they back. `receipts.summary` is a list in summary order with one entry per summary sentence that has a receipt: `start` and `end` (offsets in `summary`), `text` (that sentence), and 1 to 8 `receipts`. A sentence with no receipt has no entry. |
 | `facts` | array (at most 12) | Facts the source states: `type` (open set, e.g. `"price"`, `"capacity"`), `value` as stated, and one `receipt`. |
 | `receipts_version` | integer | Version of this format; `1`. |
 
@@ -489,6 +489,7 @@ The fields:
 - Locating a quote assumes words are separated by spaces. Text in scripts written without spaces (Chinese, Japanese, Thai) cannot be snapped reliably; implementations MAY decline to make receipts for it.
 - A receipt never points at the page title; titles are not body text.
 - A summary sentence without a receipt that verifies SHOULD be dropped, not kept unbacked. A length limit drops whole sentences; it never cuts one.
+- An entry never has an empty `receipts` list. A consumer that reports how many sentences are backed counts the sentences in `summary`, not the entries, and ignores an entry whose `text` is no longer at its offsets.
 - If a human edits the summary, its `receipts.summary` entries SHOULD be removed along with its `provenance` entry (§3.13). Validators report entries whose `text` is no longer at their offsets as a warning.
 - Receipts supplied by a third party are not trusted until checked against the source text.
 
