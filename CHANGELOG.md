@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-23
+
+Receipts (§3.17): an ACO can carry, for each summary sentence and fact, the exact passage of the source text it came from, which code rechecks without a model. Additive, apart from the stricter typing of three new keys (see Upgrade notes). Part of project Facts with receipts (LAB-1854, LAB-1857, LAB-1855).
+
+### Security
+- **Website:** new high advisories in `domutils` <=4.0.2 (GHSA-42h4-gpjh-8xhf and five related) reached the website build through `astro` → `svgo` 4.1.0 → `css-select` 6. A root override scoped to svgo pins `css-select` ^7.0.0, which resolves `domutils` 4.1.2. The built site is unchanged; the published packages never depended on it.
 
 ### Added
 - **Receipts in the schema (§3.17).** `core` exports `ReceiptSchema`, `ReceiptsSchema`, `SummarySentenceReceiptsSchema` and `FactSchema`, and the ACO gains three optional fields: `receipts` (passages keyed by the field they back; `receipts.summary` has one entry per summary sentence with its offsets and text), `facts` (at most 12, each with one receipt) and `receipts_version`. A receipt is the exact substring of the source text with its offsets, the page URL, the read time, the extractor and the hash of the source text, so code can recheck it without a model. `summary` stays a plain string (LAB-1854).
