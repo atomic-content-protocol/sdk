@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-23
+
+Facts and grounded summaries with receipts (§3.17) in enrichment: `FactsPipeline` and `GroundedSummaryPipeline` write `facts` and `receipts.summary` whose every receipt quotes the page and rechecks with `verifyReceipt`. Both are opt-in (not in `PIPELINE_NAMES`). Existing callers of `UnifiedPipeline`, `SummaryPipeline` and `BatchEnricher` see no change on ACOs without summary receipts. Part of project Facts with receipts (LAB-1860, LAB-1861, LAB-1864).
+
+### Upgrade notes
+- `ReceiptSchema` is stricter about `url` (absolute http(s), no surrounding whitespace) and `read_at` (ISO 8601 date-time with `Z` or `±hh:mm`). Receipts made with 0.6.0 from `new Date().toISOString()` and a page URL already pass.
 
 ### Added
 - **enrichment:** `groundedSummary(text, title, provider, { url, readAt })` and `GroundedSummaryPipeline` (field `summary`, pipeline `grounded-summary`, LAB-1861): pick passages first, write only from them. The model picks 4 to 8 passages from the first 4,000 characters; each is snapped against the whole source text with core's `receiptFor`, and passages that do not snap or are only the title are dropped. A second call writes the summary from the located passages in the source's own words and names the passages each sentence uses. A sentence with no located passage is dropped, and sentences that would pass 500 characters are dropped whole, never cut. The pipeline writes `summary`, `receipts.summary` (keeping other `receipts` keys) and `receipts_version` (never lowering an existing one). When nothing can be backed, or an answer is not shaped like its schema, it changes nothing, so a following `UnifiedPipeline` writes an ordinary summary. Like `FactsPipeline`, it runs only for a link whose page was fetched; for other content, call `groundedSummary` with your own `url` and `readAt`. Not in `PIPELINE_NAMES`. Also exported: `PICK_PASSAGES_SCHEMA`, `WRITE_SUMMARY_SCHEMA`, the two prompt builders, `MAX_SUMMARY_CHARS`, `isGroundedSummary` and `withoutSummaryReceipts`.

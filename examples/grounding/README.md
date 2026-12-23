@@ -26,6 +26,10 @@ What the check cannot prove: whether a sentence's wording means what its passage
 
 The rounds also surfaced two SDK defects, fixed in 0.4.0: page text kept HTML entities such as `&amp;` (36 of 50 pages), and published summaries copied them.
 
+## In the SDK
+
+Rounds 3 and 4 ship in `@atomic-content-protocol/enrichment` 0.7.0 as `GroundedSummaryPipeline` (`groundedSummary`) and `FactsPipeline` (`extractFacts`), with core's `snapQuote`, `receiptFor` and `verifyReceipt` in place of this folder's `snap()`. `sdk.mjs` runs the same sample through them and rechecks every receipt with `verifyReceipt`. The round scripts stay as they were run, so their results can be reproduced.
+
 ## Running it
 
 Outputs go to `out/`, which is git-ignored. Nothing in this folder contains page text or card data; `collect.mjs` rebuilds the sample from live public pages, so results will differ as pages change.
@@ -38,6 +42,7 @@ python3 -I examples/grounding/rescore.py examples/grounding/out              # r
 node --env-file=<...> examples/grounding/run2.mjs && node examples/grounding/classify2.mjs
 node --env-file=<...> examples/grounding/run3.mjs && node examples/grounding/names3.mjs
 node --env-file=<...> examples/grounding/run4.mjs && node examples/grounding/classify4.mjs && node examples/grounding/numbers4.mjs
+node --env-file=<...> examples/grounding/sdk.mjs     # rounds 3 and 4 through the 0.7.0 pipelines
 ```
 
 Each round writes `results*.json`, a `report*.md` and a `spotcheck*.md` with the seeded 20 statements for the hand check. The scripts never print the API key.
