@@ -19,6 +19,20 @@ export {
 } from "./fetch-url.js";
 export { computeContentHash, normalizeBody } from "./hash.js";
 export { generateId } from "./id.js";
+export {
+  DEFAULT_SNAP_THRESHOLD,
+  indexSource,
+  isStatedIn,
+  MIN_QUOTE_WORDS,
+  type ReceiptCheck,
+  type ReceiptSource,
+  receiptFor,
+  type SnapIndex,
+  type SnapOptions,
+  type SnappedQuote,
+  snapQuote,
+  verifyReceipt,
+} from "./receipts.js";
 export type { ContentModality, EnrichmentStrategy } from "./source-type.js";
 export {
   getEnrichmentStrategy,
@@ -28,3 +42,4 @@ export {
 } from "./source-type.js";
 export type { TokenCounts } from "./token-count.js";
 export { approximateTokenCount, computeTokenCounts } from "./token-count.js";
+export { CORE_VERSION, EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION } from "./version.js";

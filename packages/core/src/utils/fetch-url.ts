@@ -3,13 +3,14 @@ import { isIP } from "node:net";
 
 import { FetchError, ValidationError } from "./errors.js";
 import { decodeHtmlEntities } from "./html-entities.js";
+import { CORE_VERSION } from "./version.js";
 
 const DEFAULT_MAX_CHARS = 100_000;
 const MAX_RESPONSE_BYTES = 10_000_000; // 10 MB hard cap, enforced on the stream
 const TIMEOUT_MS = 15_000;
 /** Redirect hops followed before giving up. Each hop is re-validated. */
 const MAX_REDIRECTS = 5;
-const DEFAULT_USER_AGENT = "ACP-SDK/0.2";
+const DEFAULT_USER_AGENT = `ACP-SDK/${CORE_VERSION}`;
 /**
  * Bound applied to the STRIPPED HTML handed to zone selection, so extraction
  * stays O(n) with a small n. Applying this to the raw HTML instead silently
