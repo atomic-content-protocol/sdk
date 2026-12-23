@@ -4,6 +4,7 @@ export { EmbedPipeline } from "./embed.pipeline.js";
 export type { KeyEntity } from "./entity.pipeline.js";
 export { ENTITY_TYPES, EntityPipeline } from "./entity.pipeline.js";
 export { FactsPipeline } from "./facts.pipeline.js";
+export { GroundedSummaryPipeline } from "./grounded-summary.pipeline.js";
 export type {
   EnrichmentOptions,
   EnrichmentResult,

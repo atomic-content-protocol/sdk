@@ -15,6 +15,14 @@ export {
   type ProposedFact,
 } from "./facts.js";
 export {
+  buildPickPassagesPrompt,
+  buildWriteSummaryPrompt,
+  type GroundedSummary,
+  groundedSummary,
+  PICK_PASSAGES_SCHEMA,
+  WRITE_SUMMARY_SCHEMA,
+} from "./grounded-summary.js";
+export {
   buildClassificationPrompt,
   buildEntityPrompt,
   buildSummaryPrompt,
@@ -26,4 +34,10 @@ export {
   UnifiedOutputSchema,
 } from "./prompts.js";
 export { createProvenanceRecord } from "./provenance.js";
-export { type AcoReceiptSource, RECEIPTS_VERSION, receiptSourceFor } from "./receipt-source.js";
+export {
+  type AcoReceiptSource,
+  isGroundedSummary,
+  RECEIPTS_VERSION,
+  receiptSourceFor,
+  withoutSummaryReceipts,
+} from "./receipt-source.js";

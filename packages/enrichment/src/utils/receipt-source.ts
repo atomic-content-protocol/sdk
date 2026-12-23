@@ -7,7 +7,7 @@ import {
   type SnapIndex,
 } from "@atomic-content-protocol/core";
 import { z } from "zod";
-import { resolveSourceType } from "../pipelines/single-field.pipeline.js";
+import { hasValue, resolveSourceType } from "../pipelines/single-field.pipeline.js";
 
 /** Version of the receipts format these pipelines write (§3.17 `receipts_version`). */
 export const RECEIPTS_VERSION = 1;
@@ -63,4 +63,34 @@ export function receiptSourceFor(aco: ACO): AcoReceiptSource | null {
     extractor: viaFallback ? FALLBACK_EXTRACTOR_VERSION : EXTRACTOR_VERSION,
     title: typeof fm["title"] === "string" ? fm["title"] : "",
   };
+}
+
+function summaryReceiptsOf(frontmatter: Record<string, unknown>): unknown {
+  const receipts = frontmatter["receipts"];
+  return typeof receipts === "object" && receipts !== null
+    ? (receipts as Record<string, unknown>)["summary"]
+    : undefined;
+}
+
+/**
+ * Whether the summary was written with receipts (`GroundedSummaryPipeline`).
+ * Other pipelines leave such a summary alone, even with `force`: rewriting it
+ * would leave receipts for sentences that are gone. Rerun
+ * `GroundedSummaryPipeline` with `force` to regenerate it.
+ */
+export function isGroundedSummary(frontmatter: Record<string, unknown>): boolean {
+  const entries = summaryReceiptsOf(frontmatter);
+  return hasValue(frontmatter["summary"]) && Array.isArray(entries) && entries.length > 0;
+}
+
+/**
+ * The frontmatter with `receipts.summary` removed (and `receipts` too when
+ * nothing else is left in it). Whoever writes a summary without receipts
+ * clears the old ones in the same write (§3.17).
+ */
+export function withoutSummaryReceipts(frontmatter: Record<string, unknown>): Record<string, unknown> {
+  if (summaryReceiptsOf(frontmatter) === undefined) return frontmatter;
+  const { summary: _dropped, ...rest } = frontmatter["receipts"] as Record<string, unknown>;
+  const { receipts: _old, ...others } = frontmatter;
+  return Object.keys(rest).length > 0 ? { ...others, receipts: rest } : others;
 }
