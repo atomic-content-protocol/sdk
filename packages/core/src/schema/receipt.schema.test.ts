@@ -12,7 +12,7 @@ const receipt = (over: Record<string, unknown> = {}) => ({
   url: "https://example.com/rooms",
   read_at: "2026-12-23T08:00:00Z",
   extractor: "acp-core/0.6.0",
-  content_hash: "sha256:abc123",
+  content_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   ...over,
 });
 
@@ -42,6 +42,8 @@ describe("ReceiptSchema", () => {
 
   it("rejects a malformed hash, an empty quote and an over-long quote", () => {
     expect(ReceiptSchema.safeParse(receipt({ content_hash: "md5:00" })).success).toBe(false);
+    expect(ReceiptSchema.safeParse(receipt({ content_hash: "sha256:abc123" })).success).toBe(false);
+    expect(ReceiptSchema.safeParse(receipt({ content_hash: `sha256:${"A".repeat(64)}` })).success).toBe(false);
     expect(ReceiptSchema.safeParse(receipt({ quote: "", start: 0, end: 0 })).success).toBe(false);
     const long = "x".repeat(601);
     expect(ReceiptSchema.safeParse(receipt({ quote: long, start: 0, end: 601 })).success).toBe(false);

@@ -101,7 +101,7 @@ describe("validateACO — warnings (object stays valid)", () => {
       url: "https://example.com/rooms",
       read_at: "2026-12-23T08:00:00Z",
       extractor: "acp-core/0.6.0",
-      content_hash: "sha256:abc123",
+      content_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     });
     const sentence = (text: string, start: number) => ({
       start,

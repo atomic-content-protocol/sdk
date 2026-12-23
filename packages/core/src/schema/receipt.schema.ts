@@ -17,6 +17,10 @@ export const MAX_FACTS = 12;
  * `quote` is a verbatim substring of the source text (the extracted page text the
  * ACO was built from), never model output. `start` and `end` locate it in that text,
  * and `content_hash` names that text, so code can recheck the receipt without a model.
+ * Offsets are UTF-16 code units in the normalised source text (§3.17).
+ *
+ * The schema carries a `.refine` (offsets must span the quote), so in Zod 4 add
+ * fields with `.safeExtend()` rather than `.extend()`.
  */
 export const ReceiptSchema = z
   .object({
@@ -30,10 +34,10 @@ export const ReceiptSchema = z
     url: z.string().min(1),
     /** When the source text was read. ISO 8601 with timezone. */
     read_at: z.string().min(1),
-    /** Extractor that produced the source text, e.g. "acp-core/0.6.0". */
+    /** Extractor that produced the source text, e.g. "acp-core-extract/1" (`EXTRACTOR_VERSION`). */
     extractor: z.string().min(1),
     /** "sha256:<hex>" of the normalised source text the offsets refer to. */
-    content_hash: z.string().regex(/^sha256:[0-9a-f]+$/i, "must be in the format sha256:<hex>"),
+    content_hash: z.string().regex(/^sha256:[0-9a-f]{64}$/, "must be sha256: followed by 64 lowercase hex digits"),
   })
   .passthrough()
   .refine((r) => r.end - r.start === r.quote.length, {
