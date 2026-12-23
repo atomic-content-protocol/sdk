@@ -84,7 +84,7 @@ export interface CreateACOParams {
    * fetches the page another way (a real browser) when the plain fetch is refused
    * or extracts too thin. See `FetchBodyOptions`.
    */
-  fetch?: FetchBodyOptions;
+  fetchOptions?: FetchBodyOptions;
   /**
    * How the ACO was created.
    * Defaults to `"manual"` (or `"link"` when `url` is provided).
@@ -136,7 +136,7 @@ export async function createACO(params: CreateACOParams): Promise<ACO> {
       // fetchPageForUrl rather than fetchBodyForUrl so the page's own <title>
       // is available to the thin-body check. `params.title` is undefined for
       // the common createACO({ url }) call, which left that check dead.
-      const page = await fetchPageForUrl(params.url as string, params.fetch);
+      const page = await fetchPageForUrl(params.url as string, params.fetchOptions);
       body = page.text;
       // A 200 response is not the same as a usable page. Script-only pages,
       // bot walls and consent interstitials all return content that extracts

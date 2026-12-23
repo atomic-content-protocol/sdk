@@ -39,10 +39,16 @@ export interface FetchBodyOptions {
   /**
    * Fetches the page another way (a real browser, for example) when the plain
    * fetch is refused with HTTP 403, 429 or 999, or succeeds but extracts too thin
-   * (`isExtractionTooThin`). Its HTML goes through the same extraction. It is never
-   * called for a URL the SSRF guard rejects, nor for redirect, DNS or other network
-   * failures. If it throws, the plain result stands. The SDK adds no browser
-   * dependency; callers supply this.
+   * (`isExtractionTooThin`). Its HTML goes through the same extraction and the
+   * same size cap as a fetched response. It is never called for a URL the SSRF
+   * guard rejects, nor for redirect, DNS or other network failures. If it throws,
+   * the plain result stands. The SDK adds no browser dependency; callers supply this.
+   *
+   * The URL it reports (`FallbackPage.url`) is checked with the same SSRF guard;
+   * a result from a rejected address is discarded. That check cannot see what a
+   * browser resolved or redirected to in between, so the fallback MUST itself
+   * refuse navigation to private, loopback and link-local addresses (for example
+   * with request interception), and report the URL it finally loaded.
    */
   fallback?: (url: string) => Promise<FallbackPage>;
 }
@@ -753,14 +759,16 @@ async function tryFallback(
   } catch {
     return null;
   }
-  if (!result || typeof result.html !== "string") return null;
-  let finalUrl = url;
-  if (typeof result.url === "string" && result.url !== url) {
+  if (!result || typeof result.html !== "string" || result.html.length > MAX_RESPONSE_BYTES) return null;
+  const finalUrl = typeof result.url === "string" ? result.url : url;
+  if (finalUrl !== url) {
+    // Where the fallback ended up gets the same guard as the request. A page from
+    // an address the guard rejects (an internal host behind a redirect) is
+    // discarded, never labelled with the public URL that was asked for.
     try {
-      validateUrl(result.url);
-      finalUrl = result.url;
+      await assertResolvesPublic(validateUrl(finalUrl), finalUrl);
     } catch {
-      // A fallback that landed somewhere the guard rejects keeps the requested URL.
+      return null;
     }
   }
   return { ...extractPageFromHtml(result.html, finalUrl, { maxChars }), fetchedWith: "fallback" };

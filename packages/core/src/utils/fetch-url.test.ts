@@ -1230,16 +1230,44 @@ describe("fetchPageForUrl — fallback", () => {
     });
   });
 
-  it("keeps the requested URL when the fallback reports one the guard rejects", async () => {
+  it("discards a fallback result from an address the guard rejects", async () => {
     mockFetch(THIN);
-    const page = await fetchPageForUrl("https://example.com/app", {
+    const toHttp = await fetchPageForUrl("https://example.com/app", {
       fallback: fallbackReturning(RENDERED, "http://example.com/app"),
     });
-    expect(page.url).toBe("https://example.com/app");
+    expect(toHttp.fetchedWith).toBe("fetch");
+
+    dnsLookup.mockImplementation(async (host: string) =>
+      host === "intranet.example.com" ? [{ address: "10.0.0.7", family: 4 }] : [{ address: "93.184.216.34", family: 4 }]
+    );
+    const toPrivate = await fetchPageForUrl("https://example.com/app", {
+      fallback: fallbackReturning(RENDERED, "https://intranet.example.com/secrets"),
+    });
+    expect(toPrivate.fetchedWith).toBe("fetch");
+    expect(toPrivate.text).not.toContain("Durable Objects");
+
+    mockFetch("blocked", 403);
+    await expect(
+      fetchPageForUrl("https://example.com/walled", {
+        fallback: fallbackReturning(RENDERED, "https://intranet.example.com/secrets"),
+      })
+    ).rejects.toMatchObject({ networkCode: "HTTP_403" });
+  });
+
+  it("keeps a fallback result that moved to another public URL, labelled with it", async () => {
+    mockFetch(THIN);
     const moved = await fetchPageForUrl("https://example.com/app", {
       fallback: fallbackReturning(RENDERED, "https://www.example.com/app"),
     });
     expect(moved.url).toBe("https://www.example.com/app");
+    expect(moved.fetchedWith).toBe("fallback");
+  });
+
+  it("discards fallback HTML larger than a fetched response may be", async () => {
+    mockFetch(THIN);
+    const huge = `<html><body><p>${"x".repeat(10_000_001)}</p></body></html>`;
+    const page = await fetchPageForUrl("https://example.com/app", { fallback: fallbackReturning(huge) });
+    expect(page.fetchedWith).toBe("fetch");
   });
 
   it("createACO passes the fallback through and records which path made the body", async () => {
@@ -1247,7 +1275,7 @@ describe("fetchPageForUrl — fallback", () => {
     const aco = await createACO({
       url: "https://example.com/app",
       author: AUTHOR,
-      fetch: { fallback: fallbackReturning(RENDERED) },
+      fetchOptions: { fallback: fallbackReturning(RENDERED) },
     });
     expect(aco.body).toContain("Durable Objects");
     expect(aco.frontmatter.fetch_status).toEqual({ ok: true, fetchedWith: "fallback" });
