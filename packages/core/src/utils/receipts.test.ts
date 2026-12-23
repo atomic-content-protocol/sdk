@@ -104,6 +104,14 @@ describe("receiptFor and verifyReceipt", () => {
     expect(receiptFor("A heated indoor pool open all year round to guests", source)).toBeNull();
   });
 
+  it("returns null for a url or read time readers would drop", () => {
+    const quote = "Pets are welcome in the cottages for a fee of $40 per night";
+    expect(receiptFor(quote, { ...source, url: "example.com/lodge" })).toBeNull();
+    expect(receiptFor(quote, { ...source, url: " https://example.com/lodge" })).toBeNull();
+    expect(receiptFor(quote, { ...source, readAt: "2026-12-23" })).toBeNull();
+    expect(receiptFor(quote, { ...source, readAt: new Date("2026-12-23T08:00:00Z").toISOString() })).not.toBeNull();
+  });
+
   it("fails when the source text changed", () => {
     const receipt = receiptFor("The lodge has 27 guest rooms", source);
     expect(receipt && verifyReceipt(receipt, PAGE.replace("27", "28"))).toEqual({ ok: false, reason: "hash_mismatch" });

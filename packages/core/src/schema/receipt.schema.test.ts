@@ -49,6 +49,47 @@ describe("ReceiptSchema", () => {
     expect(ReceiptSchema.safeParse(receipt({ quote: long, start: 0, end: 601 })).success).toBe(false);
   });
 
+  it("needs url to be an absolute http(s) URL with no surrounding whitespace", () => {
+    for (const url of ["http://example.com/a?b=1#c", "https://example.com", "HTTPS://Example.com/Rooms"]) {
+      expect(ReceiptSchema.safeParse(receipt({ url })).success, url).toBe(true);
+    }
+    for (const url of [
+      "",
+      "example.com/rooms",
+      "https:example.com",
+      " https://example.com/rooms",
+      "https://example.com/rooms\n",
+      "javascript:alert(1)",
+      "data:text/html,<p>x</p>",
+      "mailto:someone@example.com",
+      "ftp://example.com/file",
+    ]) {
+      expect(ReceiptSchema.safeParse(receipt({ url })).success, JSON.stringify(url)).toBe(false);
+    }
+  });
+
+  it("needs read_at to be an ISO 8601 date and time with Z or an hh:mm offset", () => {
+    for (const read_at of [
+      "2026-12-23T08:00:00Z",
+      "2026-12-23T08:00:00.123Z",
+      "2026-12-23T10:00:00+02:00",
+      new Date(0).toISOString(),
+    ]) {
+      expect(ReceiptSchema.safeParse(receipt({ read_at })).success, read_at).toBe(true);
+    }
+    for (const read_at of [
+      "",
+      "1",
+      "yesterday",
+      "2026-12-23",
+      "2026-12-23T08:00:00",
+      "2026-12-23T08:00:00+0200",
+      "Dec 23 2026",
+    ]) {
+      expect(ReceiptSchema.safeParse(receipt({ read_at })).success, read_at).toBe(false);
+    }
+  });
+
   it("keeps unknown keys (forward compatibility)", () => {
     const parsed = ReceiptSchema.parse(receipt({ signature: "later" }));
     expect(parsed).toMatchObject({ signature: "later" });

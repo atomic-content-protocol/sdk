@@ -220,9 +220,9 @@ export interface ReceiptSource {
    * it), or an index made from it with `indexSource` when making many receipts.
    */
   text: string | SnapIndex;
-  /** The page the text was read from. */
+  /** The page the text was read from: an absolute http(s) URL, or `receiptFor` returns null. */
   url: string;
-  /** When the text was read, ISO 8601. */
+  /** When the text was read: ISO 8601 date and time with `Z` or `±hh:mm` (`Date#toISOString()`), or `receiptFor` returns null. */
   readAt: string;
   /**
    * How the text was extracted. Default `EXTRACTOR_VERSION`; pass

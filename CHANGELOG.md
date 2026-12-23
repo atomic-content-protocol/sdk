@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **core:** `ReceiptSchema` now requires `url` to be an absolute `http` or `https` URL with no surrounding whitespace, and `read_at` to be an ISO 8601 date and time with `Z` or a `±hh:mm` offset (what `Date#toISOString()` returns). These are the values readers can turn into a link and a date; the web app already drops any other receipt. `receiptFor` returns null for other values. No 0.6.0 receipts are stored yet, so nothing in use changes.
+
 ### Documentation
 - **Spec §3.17:** `receipts.summary` has an entry only for a sentence that has a receipt; an entry never has an empty `receipts` list, which matches the 0.6.0 schema. Consumers count backed sentences against `summary`, not against the entries, and ignore an entry whose `text` is no longer at its offsets. A receipt's `url` is an absolute `http` or `https` URL.
 
