@@ -428,6 +428,68 @@ The protocol does not mandate tombstones vs. hard deletes. The only requirement 
 
 ---
 
+## 3.17 Receipts
+
+A receipt is the exact passage a machine-written statement came from. `provenance` (§3.13) says which model wrote a field; a receipt says where the content of each sentence or fact came from, in a form code can recheck without a model.
+
+```yaml
+summary: "The inn has 27 guest rooms. Breakfast is served at the Farmhouse."
+receipts:
+  summary:
+    - start: 0
+      end: 27
+      text: "The inn has 27 guest rooms."
+      receipts:
+        - quote: "The inn has 27 guest rooms on two floors"
+          start: 1184
+          end: 1224
+          url: "https://example.com/rooms"
+          read_at: "2026-12-23T08:00:00Z"
+          extractor: "acp-core/0.6.0"
+          content_hash: "sha256:9f2c..."
+facts:
+  - type: "capacity"
+    value: "27 guest rooms"
+    receipt:
+      quote: "The inn has 27 guest rooms on two floors"
+      start: 1184
+      end: 1224
+      url: "https://example.com/rooms"
+      read_at: "2026-12-23T08:00:00Z"
+      extractor: "acp-core/0.6.0"
+      content_hash: "sha256:9f2c..."
+receipts_version: 1
+```
+
+A receipt:
+
+| Subfield | Type | Required | Description |
+|---|---|---|---|
+| `quote` | string (1 to 600 characters) | **Yes** | The exact substring of the source text. Never model output. |
+| `start` | integer | **Yes** | Character offset of `quote` in the source text. |
+| `end` | integer | **Yes** | Exclusive end offset; `end - start` equals the length of `quote`. |
+| `url` | string | **Yes** | The page the source text was read from. |
+| `read_at` | string (ISO 8601) | **Yes** | When the source text was read. |
+| `extractor` | string | **Yes** | The extractor that produced the source text, e.g. `"acp-core/0.6.0"`. |
+| `content_hash` | string | **Yes** | `"sha256:<hex>"` of the normalised source text the offsets refer to (same normalisation as §3.5). |
+
+The fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `receipts` | object | Receipts keyed by the field they back. `receipts.summary` is a list with one entry per summary sentence: `start` and `end` (offsets in `summary`), `text` (that sentence), and 1 to 8 `receipts`. |
+| `facts` | array (at most 12) | Facts the source states: `type` (open set, e.g. `"price"`, `"capacity"`), `value` as stated, and one `receipt`. |
+| `receipts_version` | integer | Version of this format; `1`. |
+
+**Rules:**
+- The source text is the extracted text the ACO was built from (for a link, the page text after HTML entities are decoded once). A receipt's quote MUST equal `sourceText.slice(start, end)`, and the source text MUST hash to `content_hash`.
+- A receipt never points at the page title; titles are not body text.
+- A summary sentence without a receipt that verifies SHOULD be dropped, not kept unbacked. A length limit drops whole sentences; it never cuts one.
+- If a human edits the summary, its `receipts.summary` entries SHOULD be removed along with its `provenance` entry (§3.13). Validators report entries whose `text` is no longer at their offsets as a warning.
+- Receipts supplied by a third party are not trusted until checked against the source text.
+
+---
+
 ## Validation Rules
 
 ### Required fields

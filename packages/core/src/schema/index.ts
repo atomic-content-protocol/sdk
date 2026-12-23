@@ -38,3 +38,14 @@ export {
   ProvenanceMapSchema,
   ProvenanceRecordSchema,
 } from "./provenance.schema.js";
+export type { Fact, Receipt, Receipts, SummarySentenceReceipts } from "./receipt.schema.js";
+// Receipts
+export {
+  FactSchema,
+  MAX_FACTS,
+  MAX_RECEIPT_QUOTE_CHARS,
+  MAX_RECEIPTS_PER_SENTENCE,
+  ReceiptSchema,
+  ReceiptsSchema,
+  SummarySentenceReceiptsSchema,
+} from "./receipt.schema.js";

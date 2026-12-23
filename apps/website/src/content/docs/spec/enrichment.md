@@ -159,6 +159,21 @@ token_counts:
 
 ---
 
+## Receipts
+
+A pipeline that writes the summary or facts SHOULD also write receipts (§3.17 in the ACO specification): for each summary sentence and each fact, the exact passage of the source text it came from, with its offsets, the page URL, the read time, the extractor and the hash of the source text.
+
+How a pipeline makes them:
+
+1. **Pick passages first, then write.** Choose the passages from the source text, then write each summary sentence from those passages only. Writing first and searching for quotes afterwards produces quotes that back one claim in a sentence that makes several.
+2. **Snap every quote to the source text.** Models copy quotes imperfectly (dropped or joined words). Align each quote to the exact substring of the source text and store that substring and its offsets, never the model's copy. A quote that does not align is rejected.
+3. **Drop what has no receipt.** A sentence or fact without a receipt that verifies is dropped. A length limit drops whole sentences; it never cuts one.
+4. **Recheck without a model.** A receipt is checked by comparing `sourceText.slice(start, end)` with `quote` and the hash of the source text with `content_hash`.
+
+What a receipt proves, and what it does not: it proves the passage is on the page. It does not prove the sentence's wording means what the passage says; that still needs a reader.
+
+---
+
 ## Idempotency Rules
 
 Enrichment pipelines SHOULD follow these rules:
