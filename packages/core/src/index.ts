@@ -45,7 +45,7 @@ import type { SourceType } from "./schema/aco.schema.js";
 import { ACOFrontmatterSchema } from "./schema/aco.schema.js";
 import type { ACO } from "./types/aco.js";
 import { FetchError, type FetchStatus, ValidationError } from "./utils/errors.js";
-import { fetchPageForUrl, isExtractionTooThin } from "./utils/fetch-url.js";
+import { type FetchBodyOptions, fetchPageForUrl, isExtractionTooThin } from "./utils/fetch-url.js";
 import { computeContentHash } from "./utils/hash.js";
 import { generateId } from "./utils/id.js";
 import { MIN_BODY_LENGTH_FOR_ENRICHMENT, SOURCE_TYPE_MODALITY } from "./utils/source-type.js";
@@ -79,6 +79,12 @@ export interface CreateACOParams {
    * When provided and `source_type` is omitted, defaults to `"link"`.
    */
   url?: string;
+  /**
+   * Options for fetching `url`: `maxChars`, `userAgent`, and a `fallback` that
+   * fetches the page another way (a real browser) when the plain fetch is refused
+   * or extracts too thin. See `FetchBodyOptions`.
+   */
+  fetchOptions?: FetchBodyOptions;
   /**
    * How the ACO was created.
    * Defaults to `"manual"` (or `"link"` when `url` is provided).
@@ -130,7 +136,7 @@ export async function createACO(params: CreateACOParams): Promise<ACO> {
       // fetchPageForUrl rather than fetchBodyForUrl so the page's own <title>
       // is available to the thin-body check. `params.title` is undefined for
       // the common createACO({ url }) call, which left that check dead.
-      const page = await fetchPageForUrl(params.url as string);
+      const page = await fetchPageForUrl(params.url as string, params.fetchOptions);
       body = page.text;
       // A 200 response is not the same as a usable page. Script-only pages,
       // bot walls and consent interstitials all return content that extracts
@@ -144,8 +150,9 @@ export async function createACO(params: CreateACOParams): Promise<ACO> {
             permanent: true,
             networkCode: "EXTRACTION_TOO_THIN",
             message: `Fetched ${params.url as string} but extracted only ${body.trim().length} characters of text`,
+            ...(page.fetchedWith ? { fetchedWith: page.fetchedWith } : {}),
           }
-        : { ok: true };
+        : { ok: true, ...(page.fetchedWith ? { fetchedWith: page.fetchedWith } : {}) };
     } catch (err: unknown) {
       if (err instanceof FetchError) {
         // Degrade gracefully: synthesise body from available metadata so

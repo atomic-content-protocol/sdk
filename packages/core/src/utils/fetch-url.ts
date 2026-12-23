@@ -25,11 +25,36 @@ const BLOCKED_HOSTS = new Set(["localhost", "metadata.google.internal", "metadat
 const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal", ".localdomain", ".home.arpa"];
 const PERMANENT_NETWORK_CODES = new Set(["ENOTFOUND", "ECONNREFUSED", "EAI_AGAIN"]);
 
+/** A page fetched some other way, for example by a real browser, as HTML. */
+export interface FallbackPage {
+  html: string;
+  /** Where the fallback ended up after its own redirects. Defaults to the requested URL. */
+  url?: string;
+}
+
 export interface FetchBodyOptions {
   maxChars?: number;
   /** Override the User-Agent header sent with the request. */
   userAgent?: string;
+  /**
+   * Fetches the page another way (a real browser, for example) when the plain
+   * fetch is refused with HTTP 403, 429 or 999, or succeeds but extracts too thin
+   * (`isExtractionTooThin`). Its HTML goes through the same extraction and the
+   * same size cap as a fetched response. It is never called for a URL the SSRF
+   * guard rejects, nor for redirect, DNS or other network failures. If it throws,
+   * the plain result stands. The SDK adds no browser dependency; callers supply this.
+   *
+   * The URL it reports (`FallbackPage.url`) is checked with the same SSRF guard;
+   * a result from a rejected address is discarded. That check cannot see what a
+   * browser resolved or redirected to in between, so the fallback MUST itself
+   * refuse navigation to private, loopback and link-local addresses (for example
+   * with request interception), and report the URL it finally loaded.
+   */
+  fallback?: (url: string) => Promise<FallbackPage>;
 }
+
+/** Refusals that usually mean "not for bots" rather than "not here". */
+const FALLBACK_HTTP_CODES = new Set(["HTTP_403", "HTTP_429", "HTTP_999"]);
 
 // ---------------------------------------------------------------------------
 // SSRF guard
@@ -675,6 +700,8 @@ export interface FetchedPage {
   description?: string;
   /** URL the content actually came from: the input, or the last hop if it redirected. */
   url: string;
+  /** Which path produced the page: the plain fetch or the caller's `fallback`. Set by `fetchPageForUrl`. */
+  fetchedWith?: "fetch" | "fallback";
 }
 
 /**
@@ -696,7 +723,59 @@ export interface FetchedPage {
 export async function fetchPageForUrl(url: string, options?: FetchBodyOptions): Promise<FetchedPage> {
   const maxChars = options?.maxChars ?? DEFAULT_MAX_CHARS;
   const userAgent = options?.userAgent ?? DEFAULT_USER_AGENT;
+  const fallback = options?.fallback;
 
+  if (!fallback) return { ...(await fetchPagePlain(url, maxChars, userAgent)), fetchedWith: "fetch" };
+
+  // The SSRF guard runs on the input before anything can reach the fallback.
+  await assertResolvesPublic(validateUrl(url), url);
+
+  let plain: FetchedPage;
+  try {
+    plain = await fetchPagePlain(url, maxChars, userAgent);
+  } catch (err: unknown) {
+    if (err instanceof FetchError && err.networkCode !== undefined && FALLBACK_HTTP_CODES.has(err.networkCode)) {
+      const page = await tryFallback(fallback, url, maxChars);
+      if (page) return page;
+    }
+    throw err;
+  }
+  if (!isExtractionTooThin(plain.text, plain.title)) return { ...plain, fetchedWith: "fetch" };
+
+  const page = await tryFallback(fallback, url, maxChars);
+  if (page && !isExtractionTooThin(page.text, page.title ?? plain.title)) return page;
+  return { ...plain, fetchedWith: "fetch" };
+}
+
+/** The caller's fallback, extracted the same way; null when it fails or returns nothing usable. */
+async function tryFallback(
+  fallback: NonNullable<FetchBodyOptions["fallback"]>,
+  url: string,
+  maxChars: number
+): Promise<FetchedPage | null> {
+  let result: FallbackPage;
+  try {
+    result = await fallback(url);
+  } catch {
+    return null;
+  }
+  if (!result || typeof result.html !== "string" || result.html.length > MAX_RESPONSE_BYTES) return null;
+  const finalUrl = typeof result.url === "string" ? result.url : url;
+  if (finalUrl !== url) {
+    // Where the fallback ended up gets the same guard as the request. A page from
+    // an address the guard rejects (an internal host behind a redirect) is
+    // discarded, never labelled with the public URL that was asked for.
+    try {
+      await assertResolvesPublic(validateUrl(finalUrl), finalUrl);
+    } catch {
+      return null;
+    }
+  }
+  return { ...extractPageFromHtml(result.html, finalUrl, { maxChars }), fetchedWith: "fallback" };
+}
+
+/** The plain fetch: redirects re-validated, size and type guards, then extraction. */
+async function fetchPagePlain(url: string, maxChars: number, userAgent: string): Promise<FetchedPage> {
   const { response, finalUrl } = await fetchFollowingRedirects(url, userAgent);
 
   if (!response.ok) {

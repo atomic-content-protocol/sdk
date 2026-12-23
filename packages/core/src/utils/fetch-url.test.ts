@@ -1138,3 +1138,152 @@ describe("extractPageFromHtml — HTML entities", () => {
     expect(page.text).toBe("Caf\u00e9 & Bar \u2014 It\u2019s open \u2014 https://example.com/spa");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Fallback fetcher (LAB-1855)
+// ---------------------------------------------------------------------------
+
+describe("fetchPageForUrl — fallback", () => {
+  const RENDERED = `<html><head><title>Rendered</title></head><body><article><p>${REAL_ARTICLE_TEXT}</p></article></body></html>`;
+  const THIN = "<html><head><title>Shell</title></head><body><div id=root>Loading</div></body></html>";
+  const fallbackReturning = (html: string, url?: string) =>
+    vi.fn().mockResolvedValue(url === undefined ? { html } : { html, url });
+
+  it("uses the fallback when the plain fetch extracts too thin", async () => {
+    mockFetch(THIN);
+    const fallback = fallbackReturning(RENDERED);
+    const page = await fetchPageForUrl("https://example.com/app", { fallback });
+    expect(fallback).toHaveBeenCalledWith("https://example.com/app");
+    expect(page.text).toContain("Durable Objects");
+    expect(page.fetchedWith).toBe("fallback");
+  });
+
+  it.each([403, 429, 999])("uses the fallback when the plain fetch gets HTTP %i", async (status) => {
+    mockFetch("blocked", status);
+    const fallback = fallbackReturning(RENDERED);
+    const page = await fetchPageForUrl("https://example.com/walled", { fallback });
+    expect(fallback).toHaveBeenCalledOnce();
+    expect(page.fetchedWith).toBe("fallback");
+  });
+
+  it("does not call the fallback for a good page, and says the plain fetch made it", async () => {
+    mockFetch(RENDERED);
+    const fallback = fallbackReturning("<p>never</p>");
+    const page = await fetchPageForUrl("https://example.com/ok", { fallback });
+    expect(fallback).not.toHaveBeenCalled();
+    expect(page.fetchedWith).toBe("fetch");
+  });
+
+  it("does not call the fallback for a DNS failure or a 404", async () => {
+    const fallback = fallbackReturning(RENDERED);
+    mockNetworkError("ENOTFOUND");
+    await expect(fetchPageForUrl("https://example.com/gone", { fallback })).rejects.toBeInstanceOf(FetchError);
+    mockFetch("missing", 404);
+    await expect(fetchPageForUrl("https://example.com/missing", { fallback })).rejects.toMatchObject({
+      networkCode: "HTTP_404",
+    });
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it("does not call the fallback for a redirect loop", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 302,
+        headers: { get: (h: string) => (h.toLowerCase() === "location" ? "https://example.com/loop" : null) },
+        body: { cancel: async () => undefined },
+        text: async () => "",
+      })
+    );
+    const fallback = fallbackReturning(RENDERED);
+    await expect(fetchPageForUrl("https://example.com/loop", { fallback })).rejects.toMatchObject({
+      networkCode: "TOO_MANY_REDIRECTS",
+    });
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it("never hands a private address to the fallback", async () => {
+    mockDns(["10.0.0.7"]);
+    mockFetch(THIN);
+    const fallback = fallbackReturning(RENDERED);
+    await expect(fetchPageForUrl("https://intranet.example.com/x", { fallback })).rejects.toBeInstanceOf(
+      ValidationError
+    );
+    await expect(fetchPageForUrl("http://example.com/x", { fallback })).rejects.toBeInstanceOf(ValidationError);
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plain result when the fallback throws or is also thin", async () => {
+    mockFetch(THIN);
+    const failing = vi.fn().mockRejectedValue(new Error("browser timed out"));
+    expect((await fetchPageForUrl("https://example.com/app", { fallback: failing })).fetchedWith).toBe("fetch");
+    const alsoThin = fallbackReturning(THIN);
+    expect((await fetchPageForUrl("https://example.com/app", { fallback: alsoThin })).fetchedWith).toBe("fetch");
+  });
+
+  it("rethrows the refusal when the fallback fails on a 403", async () => {
+    mockFetch("blocked", 403);
+    const failing = vi.fn().mockRejectedValue(new Error("browser blocked too"));
+    await expect(fetchPageForUrl("https://example.com/walled", { fallback: failing })).rejects.toMatchObject({
+      networkCode: "HTTP_403",
+    });
+  });
+
+  it("discards a fallback result from an address the guard rejects", async () => {
+    mockFetch(THIN);
+    const toHttp = await fetchPageForUrl("https://example.com/app", {
+      fallback: fallbackReturning(RENDERED, "http://example.com/app"),
+    });
+    expect(toHttp.fetchedWith).toBe("fetch");
+
+    dnsLookup.mockImplementation(async (host: string) =>
+      host === "intranet.example.com" ? [{ address: "10.0.0.7", family: 4 }] : [{ address: "93.184.216.34", family: 4 }]
+    );
+    const toPrivate = await fetchPageForUrl("https://example.com/app", {
+      fallback: fallbackReturning(RENDERED, "https://intranet.example.com/secrets"),
+    });
+    expect(toPrivate.fetchedWith).toBe("fetch");
+    expect(toPrivate.text).not.toContain("Durable Objects");
+
+    mockFetch("blocked", 403);
+    await expect(
+      fetchPageForUrl("https://example.com/walled", {
+        fallback: fallbackReturning(RENDERED, "https://intranet.example.com/secrets"),
+      })
+    ).rejects.toMatchObject({ networkCode: "HTTP_403" });
+  });
+
+  it("keeps a fallback result that moved to another public URL, labelled with it", async () => {
+    mockFetch(THIN);
+    const moved = await fetchPageForUrl("https://example.com/app", {
+      fallback: fallbackReturning(RENDERED, "https://www.example.com/app"),
+    });
+    expect(moved.url).toBe("https://www.example.com/app");
+    expect(moved.fetchedWith).toBe("fallback");
+  });
+
+  it("discards fallback HTML larger than a fetched response may be", async () => {
+    mockFetch(THIN);
+    const huge = `<html><body><p>${"x".repeat(10_000_001)}</p></body></html>`;
+    const page = await fetchPageForUrl("https://example.com/app", { fallback: fallbackReturning(huge) });
+    expect(page.fetchedWith).toBe("fetch");
+  });
+
+  it("createACO passes the fallback through and records which path made the body", async () => {
+    mockFetch(THIN);
+    const aco = await createACO({
+      url: "https://example.com/app",
+      author: AUTHOR,
+      fetchOptions: { fallback: fallbackReturning(RENDERED) },
+    });
+    expect(aco.body).toContain("Durable Objects");
+    expect(aco.frontmatter.fetch_status).toEqual({ ok: true, fetchedWith: "fallback" });
+  });
+
+  it("createACO without a fallback is unchanged apart from recording the plain fetch", async () => {
+    mockFetch(RENDERED);
+    const aco = await createACO({ url: "https://example.com/ok", author: AUTHOR });
+    expect(aco.frontmatter.fetch_status).toEqual({ ok: true, fetchedWith: "fetch" });
+  });
+});
