@@ -469,7 +469,7 @@ A receipt:
 | `start` | integer | **Yes** | Character offset of `quote` in the source text. |
 | `end` | integer | **Yes** | Exclusive end offset; `end - start` equals the length of `quote`. |
 | `url` | string | **Yes** | The page the source text was read from, as an absolute `http` or `https` URL with no surrounding whitespace. |
-| `read_at` | string (ISO 8601) | **Yes** | When the source text was read. |
+| `read_at` | string (ISO 8601) | **Yes** | When the source text was read: a date and time with `Z` or a `±hh:mm` offset, e.g. `2026-12-23T08:00:00Z`. |
 | `extractor` | string | **Yes** | The extractor that produced the source text, e.g. `"acp-core-extract/1"`; text from a fallback such as a real browser is marked, e.g. `"acp-core-extract/1+fallback"`. |
 | `content_hash` | string | **Yes** | `"sha256:"` and 64 lowercase hex digits: the SHA-256 of the normalised source text the offsets refer to. |
 

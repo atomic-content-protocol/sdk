@@ -30,10 +30,17 @@ export const ReceiptSchema = z
     start: z.number().int().min(0),
     /** Exclusive end offset: `sourceText.slice(start, end) === quote`. */
     end: z.number().int().min(1),
-    /** The page the source text was read from. */
-    url: z.string().min(1),
-    /** When the source text was read. ISO 8601 with timezone. */
-    read_at: z.string().min(1),
+    /**
+     * The page the source text was read from: an absolute http(s) URL with no
+     * surrounding whitespace, since readers turn it into a link (§3.17).
+     */
+    // The regex runs first: z.url() trims its input, so a padded URL would pass it.
+    url: z
+      .string()
+      .regex(/^https?:\/\/\S+$/i, "must be an absolute http(s) URL with no surrounding whitespace")
+      .pipe(z.url({ protocol: /^https?$/ })),
+    /** When the source text was read: an ISO 8601 date and time, with `Z` or a `±hh:mm` offset. */
+    read_at: z.iso.datetime({ offset: true }),
     /** Extractor that produced the source text, e.g. "acp-core-extract/1" (`EXTRACTOR_VERSION`). */
     extractor: z.string().min(1),
     /** "sha256:<hex>" of the normalised source text the offsets refer to. */
