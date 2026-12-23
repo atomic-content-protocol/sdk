@@ -89,4 +89,52 @@ describe("validateACO — warnings (object stays valid)", () => {
     expect(warn({ tags, summary: "x".repeat(501) }).map((w) => w.path)).toEqual(["tags", "summary"]);
     expect(warn({ tags: tags.slice(0, 20), summary: "x".repeat(500) })).toEqual([]);
   });
+
+  describe("summary receipts (§3.17)", () => {
+    const S1 = "The inn has 27 guest rooms.";
+    const S2 = "Breakfast is served at the Farmhouse.";
+    const summary = `${S1} ${S2}`;
+    const receipt = (quote: string) => ({
+      quote,
+      start: 0,
+      end: quote.length,
+      url: "https://example.com/rooms",
+      read_at: "2026-12-23T08:00:00Z",
+      extractor: "acp-core/0.6.0",
+      content_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    });
+    const sentence = (text: string, start: number) => ({
+      start,
+      end: start + text.length,
+      text,
+      receipts: [receipt(text)],
+    });
+    const receipts = { summary: [sentence(S1, 0), sentence(S2, S1.length + 1)] };
+
+    it("does not warn when every sentence still sits at its offsets", () => {
+      expect(warn({ summary, receipts })).toEqual([]);
+    });
+
+    it("warns when the summary was edited after the receipts were made", () => {
+      const edited = summary.replace("27", "28");
+      expect(warn({ summary: edited, receipts })).toEqual([
+        { path: "receipts.summary.0", message: expect.stringMatching(/summary changed after its receipts/) },
+      ]);
+    });
+
+    it("warns when a shorter summary leaves a sentence out of range", () => {
+      expect(warn({ summary: S1, receipts }).map((w) => w.path)).toEqual(["receipts.summary.1"]);
+    });
+
+    it("warns on summary receipts without a summary", () => {
+      expect(warn({ receipts })).toEqual([
+        { path: "receipts.summary", message: "receipts for a summary the ACO does not have" },
+      ]);
+    });
+
+    it("warns when sentences overlap", () => {
+      const overlapping = { summary: [sentence(S1, 0), sentence(S1.slice(4), 4)] };
+      expect(warn({ summary, receipts: overlapping }).map((w) => w.path)).toEqual(["receipts.summary.1"]);
+    });
+  });
 });

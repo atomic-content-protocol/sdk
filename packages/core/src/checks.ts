@@ -70,6 +70,46 @@ export function acoWarnings(frontmatter: Record<string, unknown>): ValidationIss
     });
   }
 
+  warnings.push(...staleSummaryReceipts(frontmatter));
+
+  return warnings;
+}
+
+/**
+ * Summary receipts that no longer fit the summary (§3.17): the summary is missing,
+ * or a sentence's stored text is no longer at its offsets because someone edited
+ * the summary after the receipts were made. Shapes the schema rejects are skipped.
+ */
+function staleSummaryReceipts(frontmatter: Record<string, unknown>): ValidationIssue[] {
+  const receipts = frontmatter["receipts"];
+  if (typeof receipts !== "object" || receipts === null) return [];
+  const sentences = (receipts as Record<string, unknown>)["summary"];
+  if (!Array.isArray(sentences) || sentences.length === 0) return [];
+
+  const summary = frontmatter["summary"];
+  if (typeof summary !== "string") {
+    return [{ path: "receipts.summary", message: "receipts for a summary the ACO does not have" }];
+  }
+
+  const warnings: ValidationIssue[] = [];
+  let previousEnd = 0;
+  sentences.forEach((sentence, i) => {
+    if (typeof sentence !== "object" || sentence === null) return;
+    const { start, end, text } = sentence as Record<string, unknown>;
+    if (typeof start !== "number" || typeof end !== "number" || typeof text !== "string") return;
+    if (summary.slice(start, end) !== text) {
+      warnings.push({
+        path: `receipts.summary.${i}`,
+        message: "no longer matches the summary: the summary changed after its receipts were made",
+      });
+    } else if (start < previousEnd) {
+      warnings.push({
+        path: `receipts.summary.${i}`,
+        message: "overlaps or comes before the previous sentence; entries must be in summary order",
+      });
+    }
+    previousEnd = Math.max(previousEnd, end);
+  });
   return warnings;
 }
 

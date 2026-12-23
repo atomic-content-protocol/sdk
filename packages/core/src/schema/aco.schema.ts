@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AuthorSchema, TokenCountsSchema } from "./common.schema.js";
 import { RelationshipEdgeSchema } from "./edge.schema.js";
 import { ProvenanceMapSchema } from "./provenance.schema.js";
+import { FactSchema, MAX_FACTS, ReceiptsSchema } from "./receipt.schema.js";
 
 // ---------------------------------------------------------------------------
 // Sub-schemas
@@ -260,6 +261,22 @@ export const ACOFrontmatterSchema = z
      * Keys are field names on this ACO. Presence of a key signals machine-generation.
      */
     provenance: ProvenanceMapSchema.optional(),
+
+    // -----------------------------------------------------------------------
+    // Receipts (§3.17)
+    // -----------------------------------------------------------------------
+
+    /**
+     * The source passages behind machine-written fields, keyed by field name.
+     * `receipts.summary` holds one entry per summary sentence. See §3.17.
+     */
+    receipts: ReceiptsSchema.optional(),
+
+    /** Facts stated by the source, each with the passage that states it. See §3.17. */
+    facts: z.array(FactSchema).max(MAX_FACTS).optional(),
+
+    /** Version of the receipts format; 1 for the format in §3.17. */
+    receipts_version: z.number().int().min(1).optional(),
 
     // -----------------------------------------------------------------------
     // Relationships (§3.14)

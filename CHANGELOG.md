@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Receipts in the schema (§3.17).** `core` exports `ReceiptSchema`, `ReceiptsSchema`, `SummarySentenceReceiptsSchema` and `FactSchema`, and the ACO gains three optional fields: `receipts` (passages keyed by the field they back; `receipts.summary` has one entry per summary sentence with its offsets and text), `facts` (at most 12, each with one receipt) and `receipts_version`. A receipt is the exact substring of the source text with its offsets, the page URL, the read time, the extractor and the hash of the source text, so code can recheck it without a model. `summary` stays a plain string (LAB-1854).
+- **`validateACO` warns when summary receipts no longer fit the summary**: the summary is missing, a sentence's text is no longer at its offsets (the summary was edited after the receipts were made), or sentences overlap. The object stays valid.
+- Specification: section 3.17 Receipts in the ACO page, and a Receipts section in Enrichment & Provenance.
+
+### Upgrade notes
+- **`receipts`, `facts` and `receipts_version` are now typed.** An existing ACO that uses one of these keys for something else (for example `receipts: "see attachment"`) used to validate, because unknown keys pass through; it now fails validation on that key. Rename the key, or move the value under a key of your own.
+
 ## [0.5.0] - 2026-12-22
 
 A minor release because it breaks compatibility: `core`, `enrichment` and `web` now require Node 22 or later, and consumers that use the exported Zod schemas with their own Zod 3 have to change code (see Upgrade notes). It clears every high and critical dependency advisory. Only `core`, `enrichment` and `web` are released from now on.
