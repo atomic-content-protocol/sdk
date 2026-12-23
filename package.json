@@ -30,6 +30,8 @@
   },
   "packageManager": "npm@10.8.0",
   "overrides": {
-    "css-select": "^7.0.0"
+    "svgo": {
+      "css-select": "^7.0.0"
+    }
   }
 }
