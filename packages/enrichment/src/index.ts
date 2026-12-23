@@ -37,6 +37,7 @@ export {
   ENTITY_TYPES,
   EntityPipeline,
   extractJsonArray,
+  FactsPipeline,
   hasValue,
   isPipelineName,
   needsPipeline,
@@ -83,22 +84,34 @@ export type {
 // Router
 export { CircuitBreaker, CircuitOpenError, CircuitTimeoutError, ProviderRouter } from "./router/index.js";
 export type {
+  AcoReceiptSource,
   CostEstimate,
   CostEstimateOptions,
   EnrichmentDepth,
+  ExtractedFacts,
+  ProposedFact,
+  ReceiptOrigin,
   UnifiedEnrichmentOutput,
 } from "./utils/index.js";
 export {
   buildClassificationPrompt,
   buildEntityPrompt,
+  buildFactsPrompt,
   buildSummaryPrompt,
   buildTagPrompt,
   buildUnifiedPrompt,
   createProvenanceRecord,
   DEFAULT_ESTIMATE_MODEL,
   estimateEnrichmentCost,
+  extractFacts,
+  FACT_TYPES,
+  FACTS_SCHEMA,
+  FactsOutputSchema,
   formatCostEstimate,
   parseUnifiedOutput,
+  RECEIPTS_VERSION,
+  receiptSourceFor,
+  receiptsVersionFor,
   UNIFIED_SCHEMA,
   UnifiedOutputSchema,
 } from "./utils/index.js";

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **enrichment:** `extractFacts(text, title, provider, { url, readAt })` and `FactsPipeline` (field `facts`, LAB-1860). The model proposes up to 12 facts, each with a passage it copied; every passage is snapped against the whole source text with core's `receiptFor`, and a fact is kept only when its passage snaps (and is not just the title) and its value is stated in the snapped quote (`isStatedIn`). At most 12 facts are kept (the cap counts kept facts, not proposals), and output not shaped like the schema yields no facts instead of an error. The pipeline runs only for a link whose page was fetched (`source_type: link`, `fetch_status.ok`, a body past the thin-body threshold); it writes `facts` and `receipts_version` (never lowering an existing one), takes the receipt's `url` from `source_url` and `read_at` from `created`, and stamps `FALLBACK_EXTRACTOR_VERSION` when `fetch_status.fetchedWith` is `"fallback"`. For other content, call `extractFacts` with your own `url` and `readAt`. It is not in `PIPELINE_NAMES`, so `PipelineName` is unchanged. Also exported: `FACTS_SCHEMA`, `FactsOutputSchema`, `FACT_TYPES`, `buildFactsPrompt`, `receiptSourceFor`, `receiptsVersionFor`, `RECEIPTS_VERSION` and the `ReceiptOrigin` type.
+
 ### Changed
 - **core:** `ReceiptSchema` now requires `url` to be an absolute `http` or `https` URL with no surrounding whitespace, and `read_at` to be an ISO 8601 date and time with `Z` or a `±hh:mm` offset (what `Date#toISOString()` returns). These are the values readers can turn into a link and a date; the web app already drops any other receipt. `receiptFor` returns null for other values. No 0.6.0 receipts are stored yet, so nothing in use changes.
 
