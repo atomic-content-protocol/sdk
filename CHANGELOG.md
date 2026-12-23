@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+- **Spec §3.17:** `receipts.summary` has an entry only for a sentence that has a receipt; an entry never has an empty `receipts` list, which matches the 0.6.0 schema. Consumers count backed sentences against `summary`, not against the entries, and ignore an entry whose `text` is no longer at its offsets. A receipt's `url` is an absolute `http` or `https` URL.
+
 ## [0.6.0] - 2026-12-23
 
 Receipts (§3.17): an ACO can carry, for each summary sentence and fact, the exact passage of the source text it came from, which code rechecks without a model. Additive, apart from the stricter typing of three new keys (see Upgrade notes). Part of project Facts with receipts (LAB-1854, LAB-1857, LAB-1855).
