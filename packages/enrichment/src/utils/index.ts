@@ -5,6 +5,16 @@ export {
   formatCostEstimate,
 } from "./cost.js";
 export {
+  buildFactsPrompt,
+  type ExtractedFacts,
+  extractFacts,
+  FACT_TYPES,
+  FACTS_SCHEMA,
+  type FactSource,
+  FactsOutputSchema,
+  type ProposedFact,
+} from "./facts.js";
+export {
   buildClassificationPrompt,
   buildEntityPrompt,
   buildSummaryPrompt,
@@ -16,3 +26,4 @@ export {
   UnifiedOutputSchema,
 } from "./prompts.js";
 export { createProvenanceRecord } from "./provenance.js";
+export { type AcoReceiptSource, RECEIPTS_VERSION, receiptSourceFor } from "./receipt-source.js";

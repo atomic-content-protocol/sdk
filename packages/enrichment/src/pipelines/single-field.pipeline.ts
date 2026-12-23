@@ -23,13 +23,15 @@ export function readProvenance(frontmatter: Record<string, unknown>): Record<str
   return typeof p === "object" && p !== null && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
 }
 
+/** The ACO's `source_type`, or "manual" when it is missing or not a known value. */
+export function resolveSourceType(frontmatter: Record<string, unknown>): SourceType {
+  const raw = frontmatter["source_type"];
+  return (SOURCE_TYPES as readonly string[]).includes(String(raw)) ? (raw as SourceType) : "manual";
+}
+
 /** Resolve the ACO's content modality from its `source_type`. */
 export function resolveModality(frontmatter: Record<string, unknown>): ContentModality {
-  const raw = frontmatter["source_type"];
-  const sourceType: SourceType = (SOURCE_TYPES as readonly string[]).includes(String(raw))
-    ? (raw as SourceType)
-    : "manual";
-  return SOURCE_TYPE_MODALITY[sourceType] ?? "text";
+  return SOURCE_TYPE_MODALITY[resolveSourceType(frontmatter)] ?? "text";
 }
 
 /**

@@ -3,6 +3,7 @@ export { ClassificationPipeline, VALID_CLASSIFICATIONS } from "./classification.
 export { EmbedPipeline } from "./embed.pipeline.js";
 export type { KeyEntity } from "./entity.pipeline.js";
 export { ENTITY_TYPES, EntityPipeline } from "./entity.pipeline.js";
+export { FactsPipeline } from "./facts.pipeline.js";
 export type {
   EnrichmentOptions,
   EnrichmentResult,
@@ -15,6 +16,7 @@ export {
   type GeneratedField,
   hasValue,
   resolveModality,
+  resolveSourceType,
   SingleFieldPipeline,
 } from "./single-field.pipeline.js";
 export { SummaryPipeline } from "./summary.pipeline.js";

@@ -169,6 +169,9 @@ How a pipeline makes them:
 2. **Snap every quote to the source text.** Models copy quotes imperfectly (dropped or joined words). Align each quote to the exact substring of the source text and store that substring and its offsets, never the model's copy. A quote that does not align is rejected.
 3. **Drop what has no receipt.** A sentence or fact without a receipt that verifies is dropped. A length limit drops whole sentences; it never cuts one.
 4. **Recheck without a model.** A receipt is checked by comparing `sourceText.slice(start, end)` with `quote` and the hash of the source text with `content_hash`.
+5. **Check a fact's value against its quote.** Snapping tolerates a wrong word inside a long quote, so a fact is kept only when every word and number of its value appears in the snapped quote.
+
+In `@atomic-content-protocol/enrichment`, `FactsPipeline` (or `extractFacts` on its own) does this for `facts`. It is not one of the named pipelines: add it to a `BatchEnricher` explicitly. It needs an http(s) `source_url` and an ISO 8601 `created` on the ACO, which it uses as the receipt's `url` and `read_at`, and it makes no model call without them.
 
 What a receipt proves, and what it does not: it proves the passage is on the page. It does not prove the sentence's wording means what the passage says; that still needs a reader.
 
