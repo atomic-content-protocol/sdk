@@ -2,7 +2,7 @@ import type { ACO } from "@atomic-content-protocol/core";
 import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { extractFacts } from "../utils/facts.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
-import { RECEIPTS_VERSION, receiptSourceFor } from "../utils/receipt-source.js";
+import { receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance } from "./single-field.pipeline.js";
 
@@ -11,10 +11,10 @@ import { hasValue, readProvenance } from "./single-field.pipeline.js";
  * receipt that quotes the body. See `extractFacts` for what is kept.
  *
  * - Idempotent: an existing non-empty `facts` is left alone unless `force` is set.
- * - No model call when no receipt could be made: a thin body, no http(s)
- *   `source_url`, or a `created` that is not an ISO date-time (`receiptSourceFor`).
- * - When no fact survives, the ACO is returned unchanged with no provenance, so
- *   the next run retries.
+ * - Only for a link whose page was fetched (`receiptSourceFor`); otherwise no model call.
+ * - When no fact survives (or the output is malformed), the ACO is returned
+ *   unchanged with no provenance, so the next run retries. With `force`, the
+ *   old facts then stay.
  * - Writes `receipts_version` with the facts.
  *
  * Not in `PIPELINE_NAMES`: callers add it explicitly, so the exported
@@ -41,7 +41,7 @@ export class FactsPipeline implements IEnrichmentPipeline {
         frontmatter: {
           ...frontmatter,
           facts,
-          receipts_version: RECEIPTS_VERSION,
+          receipts_version: receiptsVersionFor(frontmatter),
           provenance: {
             ...readProvenance(frontmatter),
             facts: createProvenanceRecord(model, 0.9, { pipeline: this.name, tool: options?.tool }),

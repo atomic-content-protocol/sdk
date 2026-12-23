@@ -3,7 +3,7 @@ import { getEnrichmentStrategy } from "@atomic-content-protocol/core";
 import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { groundedSummary } from "../utils/grounded-summary.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
-import { RECEIPTS_VERSION, receiptSourceFor } from "../utils/receipt-source.js";
+import { receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance, resolveSourceType } from "./single-field.pipeline.js";
 
@@ -12,14 +12,14 @@ import { hasValue, readProvenance, resolveSourceType } from "./single-field.pipe
  * receipts (`receipts.summary`, §3.17). See `groundedSummary` for how.
  *
  * Run it before `UnifiedPipeline` in a `BatchEnricher`: Unified then leaves the
- * summary alone (it never rewrites a summary that has receipts, even with
- * `force`) and still fills tags, entities, classification and language.
+ * summary alone (it never rewrites a summary whose receipts still hold, even
+ * with `force`) and still fills tags, entities, classification and language.
  *
  * - Idempotent: an existing non-empty `summary` is left alone unless `force` is set.
- * - No model call when no receipt could be made: a thin body, no http(s)
- *   `source_url`, or a `created` that is not an ISO date-time (`receiptSourceFor`).
- * - When no sentence can be backed, the ACO is returned unchanged with no
- *   provenance, so a pipeline after it (Unified) writes an ordinary summary.
+ * - Only for a link whose page was fetched (`receiptSourceFor`); otherwise no model call.
+ * - When no sentence can be backed (or an answer is malformed), the ACO is
+ *   returned unchanged with no provenance, so a pipeline after it (Unified)
+ *   writes an ordinary summary.
  * - Writes `receipts.summary` (replacing any earlier entries, keeping other
  *   `receipts` keys) and `receipts_version` with the summary.
  *
@@ -43,7 +43,7 @@ export class GroundedSummaryPipeline implements IEnrichmentPipeline {
     if (!result) return unchanged(provider.model);
 
     const receipts = frontmatter["receipts"];
-    const otherReceipts = typeof receipts === "object" && receipts !== null ? receipts : {};
+    const otherReceipts = typeof receipts === "object" && receipts !== null && !Array.isArray(receipts) ? receipts : {};
 
     return {
       aco: {
@@ -51,7 +51,7 @@ export class GroundedSummaryPipeline implements IEnrichmentPipeline {
           ...frontmatter,
           summary: result.summary,
           receipts: { ...otherReceipts, summary: result.sentences },
-          receipts_version: RECEIPTS_VERSION,
+          receipts_version: receiptsVersionFor(frontmatter),
           provenance: {
             ...readProvenance(frontmatter),
             summary: createProvenanceRecord(result.model, 0.9, { pipeline: this.name, tool: options?.tool }),

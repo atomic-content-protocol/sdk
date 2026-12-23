@@ -90,9 +90,9 @@ export type {
   CostEstimateOptions,
   EnrichmentDepth,
   ExtractedFacts,
-  FactSource,
   GroundedSummary,
   ProposedFact,
+  ReceiptOrigin,
   UnifiedEnrichmentOutput,
 } from "./utils/index.js";
 export {
@@ -114,10 +114,12 @@ export {
   formatCostEstimate,
   groundedSummary,
   isGroundedSummary,
+  MAX_SUMMARY_CHARS,
   PICK_PASSAGES_SCHEMA,
   parseUnifiedOutput,
   RECEIPTS_VERSION,
   receiptSourceFor,
+  receiptsVersionFor,
   UNIFIED_SCHEMA,
   UnifiedOutputSchema,
   WRITE_SUMMARY_SCHEMA,

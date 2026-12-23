@@ -9,7 +9,7 @@ import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { buildUnifiedPrompt, parseUnifiedOutput, UNIFIED_SCHEMA } from "../utils/prompts.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
 import { structuredCompleteWithModel } from "../utils/provider-meta.js";
-import { isGroundedSummary, withoutSummaryReceipts } from "../utils/receipt-source.js";
+import { isGroundedSummary, withoutSummaryReceipts } from "../utils/summary-receipts.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance } from "./single-field.pipeline.js";
 
@@ -47,8 +47,8 @@ export class UnifiedPipeline implements IEnrichmentPipeline {
 
     // Determine which fields need enrichment
     const needsTags = force || !hasValue(frontmatter["tags"]);
-    // A summary with receipts belongs to GroundedSummaryPipeline, even under `force`.
-    const needsSummary = !isGroundedSummary(frontmatter) && (force || !hasValue(frontmatter["summary"]));
+    // A summary whose receipts still hold belongs to GroundedSummaryPipeline, even under `force`.
+    const needsSummary = !isGroundedSummary(aco) && (force || !hasValue(frontmatter["summary"]));
     const needsClassification = force || !hasValue(frontmatter["classification"]);
     const needsEntities = force || !hasValue(frontmatter["key_entities"]);
     const needsLanguage = force || !hasValue(frontmatter["language"]);

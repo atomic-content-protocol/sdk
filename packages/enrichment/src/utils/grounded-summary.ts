@@ -9,11 +9,10 @@ import {
 } from "@atomic-content-protocol/core";
 import { z } from "zod";
 import type { IEnrichmentProvider, StructuredSchema } from "../providers/provider.interface.js";
-import type { FactSource } from "./facts.js";
+import { MAX_SUMMARY_CHARS } from "./prompts.js";
 import { structuredCompleteWithModel } from "./provider-meta.js";
+import type { ReceiptOrigin } from "./receipt-source.js";
 
-/** Spec limit for `summary` (ACP §3). Whole sentences are dropped to fit; none is cut. */
-const MAX_SUMMARY_CHARS = 500;
 /** Passages the model is asked to pick. */
 const MIN_PASSAGES = 4;
 const MAX_PASSAGES = 8;
@@ -132,21 +131,25 @@ export interface GroundedSummary {
  * 3. A sentence that names no located passage is dropped. Sentences that would
  *    take the summary past 500 characters are dropped whole.
  *
- * Returns null when no sentence is left. Two model calls, or one when no
- * passage is found.
+ * Returns null when no sentence is left, or when either answer is not shaped
+ * like its schema (so a pipeline after this one still runs); provider errors
+ * still throw. Two model calls, or one when no passage is found.
+ *
+ * `origin` is where and when the text was read (an absolute http(s) URL and
+ * an ISO 8601 date-time; see `ReceiptSchema`).
  */
 export async function groundedSummary(
   text: string | SnapIndex,
   title: string,
   provider: IEnrichmentProvider,
-  source: FactSource
+  origin: ReceiptOrigin
 ): Promise<GroundedSummary | null> {
   const index = typeof text === "string" ? indexSource(text) : text;
   const receiptSource = {
     text: index,
-    url: source.url,
-    readAt: source.readAt,
-    ...(source.extractor ? { extractor: source.extractor } : {}),
+    url: origin.url,
+    readAt: origin.readAt,
+    ...(origin.extractor ? { extractor: origin.extractor } : {}),
   };
 
   const pick = await structuredCompleteWithModel<unknown>(
@@ -155,7 +158,9 @@ export async function groundedSummary(
     PICK_PASSAGES_SCHEMA,
     { maxTokens: 1_536, temperature: 0 }
   );
-  const proposed = parseOrThrow(PickOutputSchema, pick.result, "Passage picking");
+  const picked = PickOutputSchema.safeParse(pick.result);
+  if (!picked.success) return null;
+  const proposed = picked.data;
 
   const located: Receipt[] = [];
   for (const passage of proposed) {
@@ -173,7 +178,9 @@ export async function groundedSummary(
     WRITE_SUMMARY_SCHEMA,
     { maxTokens: 1_024, temperature: 0.3 }
   );
-  const written = parseOrThrow(WriteOutputSchema, write.result, "Summary writing");
+  const parsedWrite = WriteOutputSchema.safeParse(write.result);
+  if (!parsedWrite.success) return null;
+  const written = parsedWrite.data;
 
   let summary = "";
   const sentences: SummarySentenceReceipts[] = [];
@@ -196,13 +203,4 @@ export async function groundedSummary(
   if (sentences.length === 0) return null;
 
   return { summary, sentences, passages: { proposed: proposed.length, located: located.length }, model: write.model };
-}
-
-function parseOrThrow<T>(schema: z.ZodType<T>, raw: unknown, step: string): T {
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "<root>"}: ${i.message}`);
-    throw new Error(`${step} output failed validation: ${issues.join("; ")}`);
-  }
-  return parsed.data;
 }

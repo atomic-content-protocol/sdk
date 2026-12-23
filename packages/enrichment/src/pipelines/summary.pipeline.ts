@@ -1,13 +1,10 @@
 import type { ACO } from "@atomic-content-protocol/core";
 import type { IEnrichmentProvider } from "../providers/provider.interface.js";
-import { buildSummaryPrompt } from "../utils/prompts.js";
+import { buildSummaryPrompt, MAX_SUMMARY_CHARS } from "../utils/prompts.js";
 import { completeWithModel } from "../utils/provider-meta.js";
-import { isGroundedSummary, withoutSummaryReceipts } from "../utils/receipt-source.js";
+import { isGroundedSummary, withoutSummaryReceipts } from "../utils/summary-receipts.js";
 import type { EnrichmentOptions, EnrichmentResult } from "./pipeline.interface.js";
 import { type GeneratedField, SingleFieldPipeline } from "./single-field.pipeline.js";
-
-/** Spec limit for `summary` (ACP §3). */
-const MAX_SUMMARY_CHARS = 500;
 
 /**
  * SummaryPipeline — generates a 2-sentence summary of ACO content.
@@ -25,7 +22,7 @@ export class SummaryPipeline extends SingleFieldPipeline<string> {
     provider: IEnrichmentProvider,
     options?: EnrichmentOptions
   ): Promise<EnrichmentResult> {
-    if (isGroundedSummary(aco.frontmatter)) {
+    if (isGroundedSummary(aco)) {
       return { aco, fieldUpdated: this.field, confidence: 0, model: "skipped" };
     }
     const result = await super.enrich(aco, provider, options);

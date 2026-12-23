@@ -30,6 +30,7 @@ function makeACO(frontmatter: Record<string, unknown> = {}, body = PAGE): ACO {
       author: { id: "user-1", name: "Test User" },
       title: "Harbor Lodge",
       source_url: URL,
+      fetch_status: { ok: true, fetchedWith: "fetch" },
       ...frontmatter,
     },
     body,
@@ -147,6 +148,55 @@ describe("GroundedSummaryPipeline", () => {
     expect(summary).not.toContain("porches and lake views");
   });
 
+  it("keeps the summary at exactly 500 characters, counting the space that joins sentences", async () => {
+    const sentence = (n: number) => `${"Harbor Lodge has rooms ".repeat(20)}`.slice(0, n - 1) + ".";
+    const fits = [
+      { sentence: sentence(250), passages: [1] },
+      { sentence: sentence(249), passages: [2] },
+    ];
+    const kept = await new GroundedSummaryPipeline().enrich(makeACO(), fakeProvider({ sentences: fits }));
+    expect((kept.aco.frontmatter["summary"] as string).length).toBe(500);
+    expect(entriesOf(kept.aco)).toHaveLength(2);
+
+    const over = [fits[0], { sentence: sentence(250), passages: [2] }];
+    const dropped = await new GroundedSummaryPipeline().enrich(makeACO(), fakeProvider({ sentences: over }));
+    expect(dropped.aco.frontmatter["summary"]).toBe(sentence(250));
+    expect(entriesOf(dropped.aco)).toHaveLength(1);
+  });
+
+  it("never makes a receipt of the title, even when the body repeats it", async () => {
+    const title = "Harbor Lodge on Lake Arden";
+    const body = `${title}\n${PAGE}`;
+    const provider = fakeProvider({ passages: [title, ...PASSAGES] });
+    const result = await new GroundedSummaryPipeline().enrich(makeACO({ title }, body), provider);
+    const quotes = entriesOf(result.aco).flatMap((e) => e.receipts.map((r) => r.quote));
+    expect(quotes).not.toContain(title);
+    expect(provider.prompts["write_summary"]?.[0]).not.toContain(`1. ${title}`);
+  });
+
+  it("makes receipts that verify against a body with CRLF line ends, padding and decomposed accents", async () => {
+    const raw = `\r\n  ${PAGE.replace(/\n/g, "\r\n").replace("north shore", "no\u0301rth shore")}  \r\n`;
+    // The page holds the decomposed form; the model copies the composed one.
+    const passages = [PASSAGES[0]!.replace("north", "n\u00f3rth"), ...PASSAGES.slice(1)];
+    const result = await new GroundedSummaryPipeline().enrich(makeACO({}, raw), fakeProvider({ passages }));
+    expect(entriesOf(result.aco)).toHaveLength(2);
+    // The quote is the page's text, normalised to NFC, at offsets in the normalised body.
+    expect(entriesOf(result.aco)[0]?.receipts[0]?.quote).toBe(
+      "Harbor Lodge is a small hotel on the n\u00f3rth shore of Lake Arden"
+    );
+    for (const entry of entriesOf(result.aco)) {
+      for (const receipt of entry.receipts) expect(verifyReceipt(receipt, raw)).toEqual({ ok: true });
+    }
+  });
+
+  it("returns the ACO unchanged, without throwing, when an answer is not shaped like its schema", async () => {
+    for (const answers of [{ passages: "a string" }, { sentences: "a string" }, { sentences: [{ sentence: 3 }] }]) {
+      const aco = makeACO();
+      const result = await new GroundedSummaryPipeline().enrich(aco, fakeProvider(answers));
+      expect(result.aco).toBe(aco);
+    }
+  });
+
   it("returns the ACO unchanged after one call when no passage is on the page", async () => {
     const aco = makeACO();
     const provider = fakeProvider({ passages: ["A heated indoor pool is open all year round", "Harbor Lodge"] });
@@ -164,8 +214,14 @@ describe("GroundedSummaryPipeline", () => {
     expect(result.aco).toBe(aco);
   });
 
-  it("makes no model call without an http(s) source_url, an ISO created, or a real body", async () => {
-    for (const aco of [makeACO({ source_url: undefined }), makeACO({ created: "2026-12-23" }), makeACO({}, "Short.")]) {
+  it("makes no model call unless the body is a page that was fetched from an http(s) source_url", async () => {
+    for (const aco of [
+      makeACO({ source_url: undefined }),
+      makeACO({ created: "2026-12-23" }),
+      makeACO({}, "Short."),
+      makeACO({ fetch_status: { ok: false, code: "FETCH_FAILED" } }, `Harbor Lodge \u2014 ${URL} ${PAGE}`),
+      makeACO({ source_type: "manual" }),
+    ]) {
       const provider = fakeProvider();
       const result = await new GroundedSummaryPipeline().enrich(aco, provider);
       expect(result.aco).toBe(aco);
@@ -203,6 +259,17 @@ describe("GroundedSummaryPipeline before UnifiedPipeline", () => {
     }
   });
 
+  it("a malformed grounding answer does not lose the ACO in a batch: Unified still writes everything", async () => {
+    const enricher = new BatchEnricher(fakeProvider({ passages: "a string" }), [
+      new GroundedSummaryPipeline(),
+      new UnifiedPipeline(),
+    ]);
+    const batch = await enricher.enrichMany([makeACO()]);
+    expect(batch.errors).toEqual([]);
+    expect(batch.results[0]?.frontmatter["summary"]).toBe(UNIFIED.summary);
+    expect(batch.results[0]?.frontmatter["tags"]).toEqual(UNIFIED.tags);
+  });
+
   it("Unified writes an ordinary summary when grounding finds nothing", async () => {
     const provider = fakeProvider({ passages: ["nothing like this is on the page at all"] });
     const enricher = new BatchEnricher(provider, [new GroundedSummaryPipeline(), new UnifiedPipeline()]);
@@ -224,6 +291,25 @@ describe("summaries with receipts in the other pipelines", () => {
     const single = await new SummaryPipeline().enrich(aco, fakeProvider(), { force: true });
     expect(single.aco).toBe(aco);
     expect(single.model).toBe("skipped");
+  });
+
+  it("a grounded summary whose receipts no longer hold is an ordinary summary again", async () => {
+    const aco = await grounded();
+    // The page was fetched again and changed: the receipts name the old text.
+    const refetched = { frontmatter: aco.frontmatter, body: PAGE.replace("27", "28") };
+    const afterRefetch = await new UnifiedPipeline().enrich(refetched, fakeProvider(), { force: true });
+    expect(afterRefetch.aco.frontmatter["summary"]).toBe(UNIFIED.summary);
+    expect(afterRefetch.aco.frontmatter["receipts"]).toBeUndefined();
+    expect(afterRefetch.aco.frontmatter["receipts_version"]).toBeUndefined();
+
+    // A person edited the summary: the entries' text is no longer at their offsets.
+    const edited = {
+      frontmatter: { ...aco.frontmatter, summary: `Edited. ${aco.frontmatter["summary"]}` },
+      body: PAGE,
+    };
+    const afterEdit = await new SummaryPipeline().enrich(edited, fakeProvider(), { force: true });
+    expect(afterEdit.aco.frontmatter["summary"]).toBe("A plain summary from SummaryPipeline.");
+    expect(afterEdit.aco.frontmatter["receipts"]).toBeUndefined();
   });
 
   it("a summary they write clears receipts left from an earlier one, keeping other receipts keys", async () => {

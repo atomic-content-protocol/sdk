@@ -41,6 +41,7 @@ function makeACO(frontmatter: Record<string, unknown> = {}, body = PAGE): ACO {
       author: { id: "user-1", name: "Test User" },
       title: "Harbor Lodge",
       source_url: URL,
+      fetch_status: { ok: true, fetchedWith: "fetch" },
       ...frontmatter,
     },
     body,
@@ -153,7 +154,8 @@ describe("FactsPipeline", () => {
     const result = await new FactsPipeline().enrich(makeACO(), fakeProvider(candidates));
     const facts = result.aco.frontmatter["facts"] as unknown[];
     expect(facts).toHaveLength(MAX_FACTS);
-    expect(FactsOutputSchema.parse({ facts: Array.from({ length: 20 }, () => ROOMS) })).toHaveLength(MAX_FACTS);
+    // Proposals are read up to 3x the cap; the cap itself applies to facts kept.
+    expect(FactsOutputSchema.parse({ facts: Array.from({ length: 50 }, () => ROOMS) })).toHaveLength(MAX_FACTS * 3);
   });
 
   it("returns the ACO unchanged, without provenance, when no fact survives", async () => {
@@ -164,12 +166,21 @@ describe("FactsPipeline", () => {
     expect(result.model).toBe("fake-model");
   });
 
-  it("makes no model call without an http(s) source_url, an ISO created, or a real body", async () => {
+  it("makes no model call unless the body is a page that was fetched from an http(s) source_url", async () => {
     for (const aco of [
       makeACO({ source_url: undefined }),
       makeACO({ source_url: "ftp://example.com/x" }),
       makeACO({ created: "yesterday" }),
       makeACO({}, "Too short."),
+      // A failed fetch leaves a placeholder body: the title and URL, or a block page.
+      makeACO(
+        { fetch_status: { ok: false, code: "EXTRACTION_TOO_THIN" } },
+        `Harbor Lodge on Lake Arden \u2014 ${URL} ${PAGE}`
+      ),
+      makeACO({ fetch_status: undefined }),
+      // The body is the user's own text, not something read from source_url.
+      makeACO({ source_type: "manual" }),
+      makeACO({ source_type: "llm_capture" }),
     ]) {
       const provider = fakeProvider([ROOMS]);
       const result = await new FactsPipeline().enrich(aco, provider);
@@ -188,6 +199,11 @@ describe("FactsPipeline", () => {
 
     const forced = await new FactsPipeline().enrich(makeACO({ facts: existing }), provider, { force: true });
     expect((forced.aco.frontmatter["facts"] as Array<{ value: string }>)[0]?.value).toBe("27 guest rooms");
+  });
+
+  it("never lowers an existing receipts_version", async () => {
+    const result = await new FactsPipeline().enrich(makeACO({ receipts_version: 3 }), fakeProvider([ROOMS]));
+    expect(result.aco.frontmatter["receipts_version"]).toBe(3);
   });
 
   it("stamps the fallback extractor when the page came through the fetch fallback", async () => {
@@ -235,7 +251,7 @@ describe("extractFacts through ProviderRouter", () => {
     const out = await extractFacts(PAGE, "Harbor Lodge", new ProviderRouter([anthropic]), source);
 
     expect(out.facts.map((f) => f.value)).toEqual(["27 guest rooms", "$40 per night", "after 4:00 pm"]);
-    expect(out.proposed).toBe(MAX_FACTS);
+    expect(out.proposed).toBe(16);
     expect(out.model).toBe("claude-haiku-4-5");
     const schema = create.mock.calls[0]![0].output_config.format.schema;
     expect(schema.properties.facts).not.toHaveProperty("maxItems");
@@ -258,13 +274,41 @@ describe("extractFacts through ProviderRouter", () => {
     for (const fact of out.facts) expect(verifyReceipt(fact.receipt, PAGE)).toEqual({ ok: true });
   });
 
-  it("throws when the output is not shaped like the schema", async () => {
-    const provider: IEnrichmentProvider = {
-      name: "fake",
-      model: "fake-model",
-      complete: async () => "",
-      structuredComplete: async <T>() => "not an object" as T,
+  it("returns no facts, without throwing, when the output is not shaped like the schema", async () => {
+    for (const bad of ["not an object", { facts: "a string" }, null]) {
+      const provider: IEnrichmentProvider = {
+        name: "fake",
+        model: "fake-model",
+        complete: async () => "",
+        structuredComplete: async <T>() => bad as T,
+      };
+      expect(await extractFacts(PAGE, "Harbor Lodge", provider, source)).toEqual({
+        facts: [],
+        proposed: 0,
+        model: "fake-model",
+      });
+    }
+  });
+
+  it("applies the 12-fact cap to the facts kept, so failed proposals do not use it up", async () => {
+    const offPage = Array.from({ length: MAX_FACTS }, (_, i) => ({
+      type: "other",
+      value: `thing ${i}`,
+      passage: `A heated indoor pool number ${i} is open all year`,
+    }));
+    const out = await extractFacts(PAGE, "Harbor Lodge", fakeProvider([...offPage, ROOMS, ROOMS, PETS]), source);
+    expect(out.facts.map((f) => f.value)).toEqual(["27 guest rooms", "$40 per night"]);
+  });
+
+  it("makes receipts that verify against the raw body when it has CRLF line ends, padding or decomposed accents", async () => {
+    const raw = `  \r\n${PAGE.replace(/\n/g, "\r\n").replace("Boathouse", "Boathouse Cafe\u0301")}\r\n  `;
+    const cafe = {
+      type: "offering",
+      value: "Boathouse Caf\u00e9",
+      passage: "Breakfast is served daily at the Boathouse Caf\u00e9 restaurant",
     };
-    await expect(extractFacts(PAGE, "Harbor Lodge", provider, source)).rejects.toThrow(/failed validation/);
+    const out = await extractFacts(raw, "Harbor Lodge", fakeProvider([ROOMS, cafe]), source);
+    expect(out.facts).toHaveLength(2);
+    for (const fact of out.facts) expect(verifyReceipt(fact.receipt, raw)).toEqual({ ok: true });
   });
 });

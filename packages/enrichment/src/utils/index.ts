@@ -10,7 +10,6 @@ export {
   extractFacts,
   FACT_TYPES,
   FACTS_SCHEMA,
-  type FactSource,
   FactsOutputSchema,
   type ProposedFact,
 } from "./facts.js";
@@ -28,6 +27,7 @@ export {
   buildSummaryPrompt,
   buildTagPrompt,
   buildUnifiedPrompt,
+  MAX_SUMMARY_CHARS,
   parseUnifiedOutput,
   UNIFIED_SCHEMA,
   type UnifiedEnrichmentOutput,
@@ -36,8 +36,9 @@ export {
 export { createProvenanceRecord } from "./provenance.js";
 export {
   type AcoReceiptSource,
-  isGroundedSummary,
   RECEIPTS_VERSION,
+  type ReceiptOrigin,
   receiptSourceFor,
-  withoutSummaryReceipts,
+  receiptsVersionFor,
 } from "./receipt-source.js";
+export { isGroundedSummary, withoutSummaryReceipts } from "./summary-receipts.js";
