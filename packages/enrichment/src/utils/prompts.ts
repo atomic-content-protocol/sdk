@@ -217,7 +217,8 @@ const ENTITY_TYPES = UNIFIED_SCHEMA.parameters.properties.key_entities.items.pro
 
 /** Spec limits (ACP §3): tags ≤ 20, summary ≤ 500 chars, language is ISO 639-1. */
 const MAX_TAGS = 20;
-const MAX_SUMMARY_CHARS = 500;
+/** Spec limit for `summary` (ACP §3), in characters. */
+export const MAX_SUMMARY_CHARS = 500;
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 

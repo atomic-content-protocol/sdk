@@ -9,6 +9,7 @@ import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { buildUnifiedPrompt, parseUnifiedOutput, UNIFIED_SCHEMA } from "../utils/prompts.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
 import { structuredCompleteWithModel } from "../utils/provider-meta.js";
+import { isGroundedSummary, withoutSummaryReceipts } from "../utils/summary-receipts.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance } from "./single-field.pipeline.js";
 
@@ -46,7 +47,8 @@ export class UnifiedPipeline implements IEnrichmentPipeline {
 
     // Determine which fields need enrichment
     const needsTags = force || !hasValue(frontmatter["tags"]);
-    const needsSummary = force || !hasValue(frontmatter["summary"]);
+    // A summary whose receipts still hold belongs to GroundedSummaryPipeline, even under `force`.
+    const needsSummary = !isGroundedSummary(aco) && (force || !hasValue(frontmatter["summary"]));
     const needsClassification = force || !hasValue(frontmatter["classification"]);
     const needsEntities = force || !hasValue(frontmatter["key_entities"]);
     const needsLanguage = force || !hasValue(frontmatter["language"]);
@@ -98,6 +100,7 @@ export class UnifiedPipeline implements IEnrichmentPipeline {
       llmNeededForClassification;
 
     let model = "skipped";
+    let wroteSummary = false;
 
     if (needsClassification && strategy.classificationDefault) {
       updatedFields["classification"] = strategy.classificationDefault;
@@ -125,6 +128,7 @@ export class UnifiedPipeline implements IEnrichmentPipeline {
       }
       if (llmNeededForSummary && hasValue(output.summary)) {
         updatedFields["summary"] = output.summary;
+        wroteSummary = true;
         newProvenance["summary"] = createProvenanceRecord(model, 0.85, { pipeline: this.name, tool: options?.tool });
       }
       if (llmNeededForClassification) {
@@ -162,7 +166,8 @@ export class UnifiedPipeline implements IEnrichmentPipeline {
     updatedFields["provenance"] = newProvenance;
 
     return {
-      aco: { frontmatter: updatedFields, body },
+      // §3.17: a summary written without receipts clears any left from an earlier one.
+      aco: { frontmatter: wroteSummary ? withoutSummaryReceipts(updatedFields) : updatedFields, body },
       fieldUpdated: this.field,
       confidence: needsLLM ? 0.85 : 1.0,
       model,

@@ -14,11 +14,20 @@ export {
   type ProposedFact,
 } from "./facts.js";
 export {
+  buildPickPassagesPrompt,
+  buildWriteSummaryPrompt,
+  type GroundedSummary,
+  groundedSummary,
+  PICK_PASSAGES_SCHEMA,
+  WRITE_SUMMARY_SCHEMA,
+} from "./grounded-summary.js";
+export {
   buildClassificationPrompt,
   buildEntityPrompt,
   buildSummaryPrompt,
   buildTagPrompt,
   buildUnifiedPrompt,
+  MAX_SUMMARY_CHARS,
   parseUnifiedOutput,
   UNIFIED_SCHEMA,
   type UnifiedEnrichmentOutput,
@@ -32,3 +41,4 @@ export {
   receiptSourceFor,
   receiptsVersionFor,
 } from "./receipt-source.js";
+export { isGroundedSummary, withoutSummaryReceipts } from "./summary-receipts.js";
