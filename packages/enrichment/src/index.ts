@@ -89,8 +89,8 @@ export type {
   CostEstimateOptions,
   EnrichmentDepth,
   ExtractedFacts,
-  FactSource,
   ProposedFact,
+  ReceiptOrigin,
   UnifiedEnrichmentOutput,
 } from "./utils/index.js";
 export {
@@ -111,6 +111,7 @@ export {
   parseUnifiedOutput,
   RECEIPTS_VERSION,
   receiptSourceFor,
+  receiptsVersionFor,
   UNIFIED_SCHEMA,
   UnifiedOutputSchema,
 } from "./utils/index.js";

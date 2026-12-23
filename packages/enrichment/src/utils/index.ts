@@ -10,7 +10,6 @@ export {
   extractFacts,
   FACT_TYPES,
   FACTS_SCHEMA,
-  type FactSource,
   FactsOutputSchema,
   type ProposedFact,
 } from "./facts.js";
@@ -26,4 +25,10 @@ export {
   UnifiedOutputSchema,
 } from "./prompts.js";
 export { createProvenanceRecord } from "./provenance.js";
-export { type AcoReceiptSource, RECEIPTS_VERSION, receiptSourceFor } from "./receipt-source.js";
+export {
+  type AcoReceiptSource,
+  RECEIPTS_VERSION,
+  type ReceiptOrigin,
+  receiptSourceFor,
+  receiptsVersionFor,
+} from "./receipt-source.js";

@@ -171,7 +171,7 @@ How a pipeline makes them:
 4. **Recheck without a model.** A receipt is checked by comparing `sourceText.slice(start, end)` with `quote` and the hash of the source text with `content_hash`.
 5. **Check a fact's value against its quote.** Snapping tolerates a wrong word inside a long quote, so a fact is kept only when every word and number of its value appears in the snapped quote.
 
-In `@atomic-content-protocol/enrichment`, `FactsPipeline` (or `extractFacts` on its own) does this for `facts`. It is not one of the named pipelines: add it to a `BatchEnricher` explicitly. It needs an http(s) `source_url` and an ISO 8601 `created` on the ACO, which it uses as the receipt's `url` and `read_at`, and it makes no model call without them.
+In `@atomic-content-protocol/enrichment`, `FactsPipeline` (or `extractFacts` on its own) does this for `facts`. It is not one of the named pipelines: add it to a `BatchEnricher` explicitly. It makes receipts only for a link whose page was fetched (`source_type: link` with `fetch_status.ok`), taking the receipt's `url` from `source_url` and `read_at` from `created`, and makes no model call otherwise. For other content, call `extractFacts` with your own `url` and `readAt`.
 
 What a receipt proves, and what it does not: it proves the passage is on the page. It does not prove the sentence's wording means what the passage says; that still needs a reader.
 
