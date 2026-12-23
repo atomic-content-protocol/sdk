@@ -28,5 +28,8 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "packageManager": "npm@10.8.0"
+  "packageManager": "npm@10.8.0",
+  "overrides": {
+    "css-select": "^7.0.0"
+  }
 }
