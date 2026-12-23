@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ReceiptSchema } from "../schema/receipt.schema.js";
 import { computeContentHash, normalizeBody } from "./hash.js";
-import { indexSource, receiptFor, snapQuote, verifyReceipt } from "./receipts.js";
-import { CORE_VERSION, EXTRACTOR_VERSION } from "./version.js";
+import { indexSource, isStatedIn, receiptFor, snapQuote, verifyReceipt } from "./receipts.js";
+import { CORE_VERSION, EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION } from "./version.js";
 
 const PAGE = [
   "Harbor Lodge",
@@ -118,10 +118,84 @@ describe("receiptFor and verifyReceipt", () => {
   });
 });
 
-describe("EXTRACTOR_VERSION", () => {
-  it("follows the package version, so a release bumps it", () => {
+describe("versions", () => {
+  it("CORE_VERSION follows the package version", () => {
     const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
     expect(CORE_VERSION).toBe(pkg.version);
-    expect(EXTRACTOR_VERSION).toBe(`acp-core/${pkg.version}`);
+  });
+
+  it("EXTRACTOR_VERSION is its own counter, and fallback text is marked", () => {
+    expect(EXTRACTOR_VERSION).toMatch(/^acp-core-extract\/\d+$/);
+    expect(FALLBACK_EXTRACTOR_VERSION).toBe(`${EXTRACTOR_VERSION}+fallback`);
+  });
+});
+
+describe("review fixes", () => {
+  const source = { text: PAGE, url: "https://example.com/lodge", readAt: "2026-12-23T08:00:00Z" };
+
+  it("verifyReceipt rejects malformed receipts before anything else", () => {
+    const good = receiptFor("The lodge has 27 guest rooms", source);
+    expect(good).not.toBeNull();
+    if (!good) return;
+    for (const bad of [
+      { ...good, quote: "", start: 0, end: 0 },
+      { ...good, start: -5, end: -5 + good.quote.length },
+      { ...good, start: 0.5 },
+      { ...good, start: PAGE.length, end: PAGE.length + good.quote.length },
+      { ...good, end: good.end + 1 },
+    ]) {
+      expect(verifyReceipt(bad, PAGE)).toEqual({ ok: false, reason: "malformed" });
+    }
+  });
+
+  it("verifyReceipt accepts a prepared index and uses its hash", () => {
+    const index = indexSource(PAGE);
+    expect(index.contentHash).toBe(computeContentHash(PAGE));
+    const r = receiptFor("Pets are welcome in the cottages", { ...source, text: index });
+    expect(r?.content_hash).toBe(index.contentHash);
+    expect(r && verifyReceipt(r, index)).toEqual({ ok: true });
+  });
+
+  it("receiptFor returns null for a passage longer than a receipt may be", () => {
+    const long = Array.from({ length: 140 }, (_, i) => `word${i}`).join(" ");
+    const page = `${long}. The end.`;
+    expect(snapQuote(long, page)).not.toBeNull();
+    expect(receiptFor(long, { ...source, text: page })).toBeNull();
+  });
+
+  it("receiptFor returns null when the receipt would fail the schema", () => {
+    expect(receiptFor("The lodge has 27 guest rooms", { ...source, url: "" })).toBeNull();
+  });
+
+  it("receiptFor stamps a caller's extractor", () => {
+    const r = receiptFor("The lodge has 27 guest rooms", { ...source, extractor: FALLBACK_EXTRACTOR_VERSION });
+    expect(r?.extractor).toBe(FALLBACK_EXTRACTOR_VERSION);
+  });
+
+  it("a wrong number can still snap, and isStatedIn catches it", () => {
+    const model =
+      "The lodge has 72 guest rooms and four cottages, all within a short walk of the village green. Breakfast is served every morning at the Farmhouse from 7:30 to 10:00";
+    const s = snapQuote(model, PAGE);
+    expect(s?.quote).toContain("27 guest rooms");
+    expect(isStatedIn("72 guest rooms", s?.quote ?? "")).toBe(false);
+    expect(isStatedIn("27 guest rooms", s?.quote ?? "")).toBe(true);
+    expect(isStatedIn("", s?.quote ?? "")).toBe(false);
+  });
+
+  it("rejects a quote that snaps onto the title line alone", () => {
+    const title = "Harbor Lodge Rooms Cottages And Village Walks Guide For Families Today";
+    const page = `${title}\nThe lodge has 27 guest rooms and four cottages by the green.`;
+    expect(snapQuote(`${title} now`, page, { title })).toBeNull();
+  });
+
+  it("keeps combining marks inside words (Devanagari)", () => {
+    const page = "यह शहर बहुत सुंदर है और यहाँ के लोग मिलनसार हैं।";
+    expect(snapQuote("यह शहर बहुत सुंदर है", page)?.quote).toBe("यह शहर बहुत सुंदर है");
+  });
+
+  it("validates its options", () => {
+    expect(() => snapQuote("The lodge has 27 guest rooms", PAGE, { threshold: 0 })).toThrow(RangeError);
+    expect(() => snapQuote("The lodge has 27 guest rooms", PAGE, { threshold: 1.5 })).toThrow(RangeError);
+    expect(snapQuote("guest rooms", PAGE, { minWords: 1 })).toBeNull();
   });
 });

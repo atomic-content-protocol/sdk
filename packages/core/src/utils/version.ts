@@ -1,11 +1,23 @@
 /**
  * The version of @atomic-content-protocol/core. A test keeps it equal to
- * package.json, so a release that bumps the package bumps this too.
+ * package.json; the default fetch User-Agent uses it.
  */
 export const CORE_VERSION = "0.5.0";
 
 /**
- * Identifies the code that extracted a page's text. Stored on every receipt
- * (§3.17): a receipt made by one extractor may not match text extracted by another.
+ * Identifies how a page's text was extracted. Stored on every receipt (§3.17):
+ * offsets made against text from one extractor do not fit text from another.
+ *
+ * Bump the number only when extraction output changes for the same HTML
+ * (text extraction, entity decoding, normalisation), not on every release:
+ * consumers use it to decide whether stored receipts and caches are still
+ * comparable with freshly extracted text.
  */
-export const EXTRACTOR_VERSION = `acp-core/${CORE_VERSION}`;
+export const EXTRACTOR_VERSION = "acp-core-extract/1";
+
+/**
+ * The extractor stamp for text a caller's fetch fallback produced (a real
+ * browser): the same extraction run on different HTML, so a plain refetch of the
+ * page is not expected to reproduce it.
+ */
+export const FALLBACK_EXTRACTOR_VERSION = `${EXTRACTOR_VERSION}+fallback`;

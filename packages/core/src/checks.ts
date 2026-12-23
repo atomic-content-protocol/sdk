@@ -103,7 +103,10 @@ function staleSummaryReceipts(frontmatter: Record<string, unknown>): ValidationI
         message: "no longer matches the summary: the summary changed after its receipts were made",
       });
     } else if (start < previousEnd) {
-      warnings.push({ path: `receipts.summary.${i}`, message: "overlaps the previous sentence" });
+      warnings.push({
+        path: `receipts.summary.${i}`,
+        message: "overlaps or comes before the previous sentence; entries must be in summary order",
+      });
     }
     previousEnd = Math.max(previousEnd, end);
   });
