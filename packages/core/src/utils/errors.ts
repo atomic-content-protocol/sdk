@@ -99,4 +99,6 @@ export interface FetchStatus {
   networkCode?: string;
   permanent?: boolean;
   message?: string;
+  /** Which path produced the body: the plain fetch or the caller's fallback. */
+  fetchedWith?: "fetch" | "fallback";
 }

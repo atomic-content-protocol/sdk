@@ -9,6 +9,7 @@ export {
 } from "./errors.js";
 export {
   extractPageFromHtml,
+  type FallbackPage,
   type FetchBodyOptions,
   type FetchedPage,
   fetchBodyForUrl,
