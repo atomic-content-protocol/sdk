@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **core:** YouTube watch, shorts and live pages extract to the video's own title, channel and description instead of the site footer. YouTube renders client-side, so a plain fetch read only the footer ("About Press Copyright …"), the same text for every video: every video had the same body and content hash, and a cache keyed on that hash gave one video's summary to all of them. The video data comes from the player data embedded in the page (`ytInitialPlayerResponse.videoDetails`); when it is missing or unreadable, extraction falls back to the usual rules. The video's title and description also fill in `title` and `description` when the page's own meta tags are out of reach. A video with only a title and a line of description stays under `MIN_FETCHED_BODY_CHARS`, so it is still too thin to summarise.
+
+### Changed
+- **core:** `EXTRACTOR_VERSION` is `acp-core-extract/2` (and `FALLBACK_EXTRACTOR_VERSION` `acp-core-extract/2+fallback`), because extraction output changed for YouTube video pages. Text extracted from any other page is unchanged. Receipts keep the version of the text they were made against, so stored receipts still verify; a consumer comparing extractor versions treats `/1` text as from an older extractor.
+
 ## [0.7.0] - 2026-12-23
 
 Facts and grounded summaries with receipts (§3.17) in enrichment: `FactsPipeline` and `GroundedSummaryPipeline` write `facts` and `receipts.summary` whose every receipt quotes the page and rechecks with `verifyReceipt`. Both are opt-in (not in `PIPELINE_NAMES`). Existing callers of `UnifiedPipeline`, `SummaryPipeline` and `BatchEnricher` see no change on ACOs without summary receipts. Part of project Facts with receipts (LAB-1860, LAB-1861, LAB-1864).

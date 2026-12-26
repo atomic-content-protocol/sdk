@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { FetchError, ValidationError } from "./errors.js";
 import { decodeHtmlEntities } from "./html-entities.js";
 import { CORE_VERSION } from "./version.js";
+import { youtubeVideo, youtubeVideoText } from "./youtube.js";
 
 const DEFAULT_MAX_CHARS = 100_000;
 const MAX_RESPONSE_BYTES = 10_000_000; // 10 MB hard cap, enforced on the stream
@@ -19,6 +20,8 @@ const DEFAULT_USER_AGENT = `ACP-SDK/${CORE_VERSION}`;
 const MAX_HTML_FOR_EXTRACTION = 300_000;
 /** Prefix scanned for `<title>`, og: tags and the meta description. All live in `<head>`. */
 const MAX_HTML_FOR_META = 300_000;
+/** A video description used as the page description when the page has none: the length of a meta description. */
+const MAX_VIDEO_DESCRIPTION_CHARS = 300;
 
 // Hoisted to module scope — not recreated on every call.
 const BLOCKED_HOSTS = new Set(["localhost", "metadata.google.internal", "metadata", "instance-data"]);
@@ -835,15 +838,22 @@ export function extractPageFromHtml(html: string, url: string, options?: { maxCh
   // `<title>`, og: tags and the meta description all live in `<head>`, so a
   // bounded prefix is enough and keeps this cheap on very large documents.
   const metaHtml = html.length > MAX_HTML_FOR_META ? html.slice(0, MAX_HTML_FOR_META) : html;
-  const title = metaContent(metaHtml, "property", "og:title") ?? pageTitle(metaHtml);
+  // A YouTube video page's readable HTML is only the site footer, identical for
+  // every video; its own title, channel and description are in the player data.
+  // Its <head> can also sit past MAX_HTML_FOR_META, so the video fills in for it.
+  const video = youtubeVideo(html, finalUrl);
+  // The video's title before <title>, which YouTube suffixes with " - YouTube".
+  const title = metaContent(metaHtml, "property", "og:title") ?? video?.title ?? pageTitle(metaHtml);
   const ogImage = metaContent(metaHtml, "property", "og:image");
-  const description = metaContent(metaHtml, "name", "description");
+  const description =
+    metaContent(metaHtml, "name", "description") ??
+    video?.description?.replace(/\s+/g, " ").slice(0, MAX_VIDEO_DESCRIPTION_CHARS);
 
   // Text extraction gets the WHOLE document. It strips script/style/nav first
   // and applies MAX_HTML_FOR_EXTRACTION to the stripped result, so the bound on
   // extraction cost is preserved without cutting the article off the page.
   // The total input is already bounded by MAX_RESPONSE_BYTES on the stream.
-  let text = extractText(html);
+  let text = video ? youtubeVideoText(video) : extractText(html);
   if (!text) {
     text = spaFallback(metaHtml, finalUrl);
   }

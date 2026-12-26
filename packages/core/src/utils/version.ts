@@ -13,7 +13,7 @@ export const CORE_VERSION = "0.7.0";
  * consumers use it to decide whether stored receipts and caches are still
  * comparable with freshly extracted text.
  */
-export const EXTRACTOR_VERSION = "acp-core-extract/1";
+export const EXTRACTOR_VERSION = "acp-core-extract/2";
 
 /**
  * The extractor stamp for text a caller's fetch fallback produced (a real
