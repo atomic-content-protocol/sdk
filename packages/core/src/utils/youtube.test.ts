@@ -72,6 +72,14 @@ describe("YouTube video pages", () => {
     expect(page.description).toBe("Page description");
   });
 
+  it("prefer the video's title to a <title> suffixed with - YouTube, and keep the page description on one line", () => {
+    const head = "<title>123 Oak Street walkthrough - YouTube</title>";
+    const page = extractPageFromHtml(watchPage(VIDEO_A, { head }), "https://www.youtube.com/watch?v=aaaaaaaaaaa");
+    expect(page.title).toBe("123 Oak Street walkthrough");
+    expect(page.description).not.toMatch(/\n/);
+    expect(page.description?.length).toBeLessThanOrEqual(300);
+  });
+
   it("skip a same-named key that is not the video object", () => {
     const html = watchPage(VIDEO_A, { pageDataFirst: true });
     expect(youtubeVideo(html, "https://www.youtube.com/watch?v=aaaaaaaaaaa")?.title).toBe("123 Oak Street walkthrough");

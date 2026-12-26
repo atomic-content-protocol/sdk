@@ -842,10 +842,12 @@ export function extractPageFromHtml(html: string, url: string, options?: { maxCh
   // every video; its own title, channel and description are in the player data.
   // Its <head> can also sit past MAX_HTML_FOR_META, so the video fills in for it.
   const video = youtubeVideo(html, finalUrl);
-  const title = metaContent(metaHtml, "property", "og:title") ?? pageTitle(metaHtml) ?? video?.title;
+  // The video's title before <title>, which YouTube suffixes with " - YouTube".
+  const title = metaContent(metaHtml, "property", "og:title") ?? video?.title ?? pageTitle(metaHtml);
   const ogImage = metaContent(metaHtml, "property", "og:image");
   const description =
-    metaContent(metaHtml, "name", "description") ?? video?.description?.slice(0, MAX_VIDEO_DESCRIPTION_CHARS);
+    metaContent(metaHtml, "name", "description") ??
+    video?.description?.replace(/\s+/g, " ").slice(0, MAX_VIDEO_DESCRIPTION_CHARS);
 
   // Text extraction gets the WHOLE document. It strips script/style/nav first
   // and applies MAX_HTML_FOR_EXTRACTION to the stripped result, so the bound on
