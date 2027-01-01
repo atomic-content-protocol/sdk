@@ -36,6 +36,7 @@ export {
 export { createProvenanceRecord } from "./provenance.js";
 export {
   type AcoReceiptSource,
+  pipelineAttestation,
   RECEIPTS_VERSION,
   type ReceiptOrigin,
   receiptSourceFor,

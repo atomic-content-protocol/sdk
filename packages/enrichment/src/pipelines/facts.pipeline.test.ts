@@ -95,6 +95,25 @@ describe("FactsPipeline", () => {
     expect(result.model).toBe("fake-model");
   });
 
+  it("writes attested_by only with attest, and never on facts it did not make", async () => {
+    const plain = await new FactsPipeline().enrich(makeACO(), fakeProvider([ROOMS]));
+    expect(JSON.stringify(plain.aco.frontmatter)).not.toContain("attested_by");
+
+    const options = { attest: true, tool: "test-tool@1.0.0" };
+    const made = await new FactsPipeline().enrich(makeACO(), fakeProvider([ROOMS, PETS]), options);
+    const facts = made.aco.frontmatter["facts"] as Fact[];
+    expect(facts.map((f) => f.attested_by)).toEqual([
+      { by: "test-tool@1.0.0", method: "pipeline", at: expect.any(String) },
+      { by: "test-tool@1.0.0", method: "pipeline", at: expect.any(String) },
+    ]);
+    expect(ACOFrontmatterSchema.safeParse(made.aco.frontmatter).success).toBe(true);
+
+    // Facts already on the ACO (a caller's) are left as they are.
+    const callers = plain.aco.frontmatter["facts"];
+    const kept = await new FactsPipeline().enrich(makeACO({ facts: callers }), fakeProvider([PETS]), options);
+    expect(kept.aco.frontmatter["facts"]).toEqual(callers);
+  });
+
   it("quotes the body's own words, not the model's copy", async () => {
     const sloppy = { ...PETS, passage: "pets are welcome in the cottages for a fee of $40 per night" };
     const result = await new FactsPipeline().enrich(makeACO(), fakeProvider([sloppy]));

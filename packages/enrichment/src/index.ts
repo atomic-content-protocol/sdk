@@ -117,6 +117,7 @@ export {
   MAX_SUMMARY_CHARS,
   PICK_PASSAGES_SCHEMA,
   parseUnifiedOutput,
+  pipelineAttestation,
   RECEIPTS_VERSION,
   receiptSourceFor,
   receiptsVersionFor,

@@ -3,7 +3,7 @@ import { getEnrichmentStrategy } from "@atomic-content-protocol/core";
 import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { groundedSummary } from "../utils/grounded-summary.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
-import { receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
+import { pipelineAttestation, receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance, resolveSourceType } from "./single-field.pipeline.js";
 
@@ -21,7 +21,8 @@ import { hasValue, readProvenance, resolveSourceType } from "./single-field.pipe
  *   returned unchanged with no provenance, so a pipeline after it (Unified)
  *   writes an ordinary summary.
  * - Writes `receipts.summary` (replacing any earlier entries, keeping other
- *   `receipts` keys) and `receipts_version` with the summary.
+ *   `receipts` keys) and `receipts_version` with the summary,
+ *   and `attested_by` on each entry with `attest`.
  *
  * Not in `PIPELINE_NAMES`: callers opt in explicitly.
  */
@@ -45,12 +46,15 @@ export class GroundedSummaryPipeline implements IEnrichmentPipeline {
     const receipts = frontmatter["receipts"];
     const otherReceipts = typeof receipts === "object" && receipts !== null && !Array.isArray(receipts) ? receipts : {};
 
+    const attested_by = options?.attest ? pipelineAttestation(options.tool) : undefined;
+    const sentences = attested_by ? result.sentences.map((s) => ({ ...s, attested_by })) : result.sentences;
+
     return {
       aco: {
         frontmatter: {
           ...frontmatter,
           summary: result.summary,
-          receipts: { ...otherReceipts, summary: result.sentences },
+          receipts: { ...otherReceipts, summary: sentences },
           receipts_version: receiptsVersionFor(frontmatter),
           provenance: {
             ...readProvenance(frontmatter),

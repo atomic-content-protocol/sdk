@@ -1,3 +1,4 @@
+export { type UnearnedClaimsOptions, withoutUnearnedClaims } from "./claims.js";
 export {
   ACPError,
   FetchError,
@@ -34,6 +35,15 @@ export {
   snapQuote,
   verifyReceipt,
 } from "./receipts.js";
+export {
+  type RecheckOptions,
+  type RecheckReason,
+  type RecheckResult,
+  type RecheckSource,
+  recheckAgainstText,
+  recheckReceipt,
+  recheckReceipts,
+} from "./recheck.js";
 export type { ContentModality, EnrichmentStrategy } from "./source-type.js";
 export {
   getEnrichmentStrategy,

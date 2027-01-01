@@ -491,7 +491,111 @@ The fields:
 - A summary sentence without a receipt that verifies SHOULD be dropped, not kept unbacked. A length limit drops whole sentences; it never cuts one.
 - An entry never has an empty `receipts` list. A consumer that reports how many sentences are backed counts the sentences in `summary`, not the entries, and ignores an entry whose `text` is no longer at its offsets.
 - If a human edits the summary, its `receipts.summary` entries SHOULD be removed along with its `provenance` entry (§3.13). Validators report entries whose `text` is no longer at their offsets as a warning.
-- Receipts supplied by a third party are not trusted until checked against the source text.
+- Receipts supplied by a third party are not trusted until checked against the source text. That check proves the quote is there, not that it supports the statement; for what else a third party may claim, see §3.18.
+- A receipt MAY be rechecked against the live page, with one of four results: `verified` (same extractor, same source text, quote at its offsets), `still_stated` (the text or the extractor changed, and the exact quote is still on the page), `gone` (the page was read in full with the same extractor and the quote is not in its text) or `cannot_check` (the page could not be read or judged, or the quote was not found and the page was read only in part or the extractor changed). `cannot_check` MUST NOT be reported as a pass or as `gone`. A block or error page long enough to look like a real page can read as `gone`, so `gone` means the quote was not in the text read, not that the statement is false.
+
+---
+
+## 3.18 Trust
+
+A receipt (§3.17) says where a statement came from. The trust fields say who stands behind it, whether the page belongs to the entity the statement is about, when the receipt was last rechecked, and what an AI engine got wrong. All are optional, and an ACO without them is as valid as before.
+
+**Every trust field is a claim by whoever wrote the ACO, not proof.** Nothing in an ACO is signed, and a validator checks only the shape of these fields: it cannot tell who set them. Trust them as far as you trust the place the ACO came from.
+
+```yaml
+facts:
+  - type: "capacity"
+    value: "27 guest rooms"
+    receipt:
+      quote: "The inn has 27 guest rooms on two floors"
+      start: 1184
+      end: 1224
+      url: "https://example.com/rooms"
+      read_at: "2026-12-23T08:00:00Z"
+      extractor: "acp-core-extract/2"
+      content_hash: "sha256:9f2c…(64 hex digits)"
+      first_party: true
+      checks:
+        - at: "2027-01-01T08:00:00Z"
+          status: "still_stated"
+          extractor: "acp-core-extract/2"
+    attested_by:
+      by: "Jane Doe"
+      method: "person"
+      at: "2026-12-24T09:30:00Z"
+corrections:
+  - engine: "example-engine"
+    asked_at: "2026-12-30T10:00:00Z"
+    claim: "The inn has 72 guest rooms."
+    fact: "27 guest rooms"
+    receipt: { … }   # as in §3.17
+    status: "open"
+```
+
+### Who stands behind a statement: `attested_by`
+
+`attested_by` MAY appear on a fact, on a `receipts.summary` entry, or on the ACO itself, where it covers the summary sentences and facts that have no `attested_by` of their own.
+
+| Subfield | Type | Required | Description |
+|---|---|---|---|
+| `by` | string | **Yes** | Who attests: the software for `pipeline`, the person for `person`, the verified domain for `domain`. |
+| `method` | string | **Yes** | `"pipeline"`, `"person"` or `"domain"`. Open set: later versions may add methods. |
+| `at` | string (ISO 8601) | **Yes** | When: a date and time with `Z` or a `±hh:mm` offset. |
+
+| Method | What it claims | What it does not claim |
+|---|---|---|
+| `pipeline` | The software in `by` picked the passage from the source text and made the statement from it. | That anyone read it. |
+| `person` | The person in `by` read the statement and approved it. | That their identity was verified. |
+| `domain` | The quoted page is on the domain in `by`, whose owner proved control of it by DNS. | That the statement is right, or that the owner approved it. |
+
+**Rules for writers:**
+- Software MUST write `pipeline` only on a statement it made itself. Checking someone else's receipt, even successfully, does not make it yours.
+- Software that accepts an ACO from someone else MUST remove the trust fields that party is not entitled to claim before it stores or republishes the ACO. A caller is never entitled to `pipeline`; it MAY keep `person` or `domain` only where the receiving software checked that itself, for example the signed-in approver or the DNS record. In `@atomic-content-protocol/core`, `withoutUnearnedClaims` does this.
+- Whoever changes a statement MUST remove its `attested_by`, or replace it with their own.
+
+**Rules for readers:**
+- Treat an `attested_by` with a `method` you do not know as no attestation: the ACO stays valid, and the statement counts as not attested.
+- Show `attested_by` as a claim and say whose ("approved by Jane Doe, according to example.com"), never as verified, unless you checked it yourself.
+- Recheck the receipt whatever `attested_by` says: it does not replace `verifyReceipt`.
+- An `attested_by` on the ACO does not cover a field whose `provenance` timestamp is later than its `at`: the field was written after it was attested.
+
+### Whose page it is: `first_party`
+
+`first_party` is a boolean on a receipt: whether the page at `url` belongs to the entity the statement is about.
+
+- Write `true` only when you know from something other than the page that its host is controlled by that entity: a domain it verified, or the official site it gave you. What a page says about itself is not enough.
+- On a shared host (a social network, a marketplace, a booking site) the host alone proves nothing. Write `true` only when you know the account is the entity's.
+- Write `false` when you know the page is someone else's, such as a directory, a review or a news article.
+- Otherwise leave it out. Absent means not known, and a reader MUST NOT treat it as `false` or as `true`.
+
+It is about the entity in the statement, not the author of the ACO: a page can be first-party for one fact and not for another.
+
+### Recheck history: `checks`
+
+`checks` is a list on a receipt, oldest first, with one entry each time the page was read again. A writer MAY drop old entries.
+
+| Subfield | Type | Required | Description |
+|---|---|---|---|
+| `at` | string (ISO 8601) | **Yes** | When the page was read: a date and time with `Z` or a `±hh:mm` offset. |
+| `status` | string | **Yes** | The result, as defined in §3.17: `verified`, `still_stated`, `gone` or `cannot_check`. |
+| `extractor` | string | Unless `status` is `cannot_check` | The extractor that read the page, as in §3.17. |
+
+A recheck does not change the receipt's `read_at`, offsets or `content_hash`, which keep naming the text it was made from.
+
+### What an engine got wrong: `corrections`
+
+`corrections` is a list on the ACO. Each entry says "engine X said Y on this date; the source says Z".
+
+| Subfield | Type | Required | Description |
+|---|---|---|---|
+| `engine` | string | **Yes** | The engine that was asked. Open set. |
+| `asked_at` | string (ISO 8601) | **Yes** | When it was asked: a date and time with `Z` or a `±hh:mm` offset. |
+| `claim` | string | **Yes** | What the engine said. |
+| `fact` | string | **Yes** | What the source says. Like a fact's `value`, it MUST be stated by the receipt's quote. |
+| `receipt` | object | **Yes** | The passage that says it (§3.17). |
+| `status` | string | **Yes** | `"open"`: the engine has not been seen to stop making the claim. `"corrected"`: asked again, it no longer makes it. `"withdrawn"`: the correction was wrong or is out of date; do not use it. |
+
+`claim` is a wrong answer. A reader MUST NOT show it, index it or pass it to a model without saying so, or the record spreads the error it corrects.
 
 ---
 

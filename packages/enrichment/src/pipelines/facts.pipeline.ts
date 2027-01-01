@@ -2,7 +2,7 @@ import type { ACO } from "@atomic-content-protocol/core";
 import type { IEnrichmentProvider } from "../providers/provider.interface.js";
 import { extractFacts } from "../utils/facts.js";
 import { createProvenanceRecord } from "../utils/provenance.js";
-import { receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
+import { pipelineAttestation, receiptSourceFor, receiptsVersionFor } from "../utils/receipt-source.js";
 import type { EnrichmentOptions, EnrichmentResult, IEnrichmentPipeline } from "./pipeline.interface.js";
 import { hasValue, readProvenance } from "./single-field.pipeline.js";
 
@@ -15,7 +15,7 @@ import { hasValue, readProvenance } from "./single-field.pipeline.js";
  * - When no fact survives (or the output is malformed), the ACO is returned
  *   unchanged with no provenance, so the next run retries. With `force`, the
  *   old facts then stay.
- * - Writes `receipts_version` with the facts.
+ * - Writes `receipts_version` with the facts, and `attested_by` on each with `attest`.
  *
  * Not in `PIPELINE_NAMES`: callers add it explicitly, so the exported
  * `PipelineName` type does not widen.
@@ -36,11 +36,13 @@ export class FactsPipeline implements IEnrichmentPipeline {
     const { facts, model } = await extractFacts(source.index, source.title, provider, source);
     if (facts.length === 0) return unchanged(model);
 
+    const attested_by = options?.attest ? pipelineAttestation(options.tool) : undefined;
+
     return {
       aco: {
         frontmatter: {
           ...frontmatter,
-          facts,
+          facts: attested_by ? facts.map((fact) => ({ ...fact, attested_by })) : facts,
           receipts_version: receiptsVersionFor(frontmatter),
           provenance: {
             ...readProvenance(frontmatter),
