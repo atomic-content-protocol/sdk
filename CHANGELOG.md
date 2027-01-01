@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **examples:** `examples/agent-tokens`, a benchmark harness that asks the same questions over raw HTML, plain markdown and facts-first, and grades the answers by code (LAB-1896). Method and harness only; the paid run has not happened, so it makes no claim yet. No package changes.
+
 ## [0.7.1] - 2026-12-26
 
 YouTube video pages extract to the video's title, channel and description instead of the site footer that every video shared (customer report, 25 Dec). `EXTRACTOR_VERSION` moves to `acp-core-extract/2`.
