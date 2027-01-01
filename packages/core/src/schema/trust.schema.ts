@@ -7,7 +7,9 @@ import { RecheckStatusSchema } from "./recheck.schema.js";
 // ---------------------------------------------------------------------------
 
 /**
- * ATTESTATION_METHODS: how the attester stands behind a statement.
+ * ATTESTATION_METHODS: the known ways an attester stands behind a statement. Open
+ * set, so that an ACO using a later method stays valid here: treat a method that is
+ * not in this list as no attestation at all.
  *
  * - `pipeline`: the writer's own extractor picked the passage the statement came from.
  * - `person`: a named person approved the statement.
@@ -25,7 +27,8 @@ export const AttestationSchema = z
   .object({
     /** The software (`pipeline`), the person (`person`) or the verified domain (`domain`). */
     by: z.string().min(1),
-    method: z.enum(ATTESTATION_METHODS),
+    /** One of `ATTESTATION_METHODS`, or a later one this version does not know. */
+    method: z.string().min(1),
     /** When it was attested: ISO 8601 date and time, with `Z` or a `±hh:mm` offset. */
     at: z.iso.datetime({ offset: true }),
   })

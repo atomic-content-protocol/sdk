@@ -37,10 +37,6 @@ const VOCABULARY: Record<string, { domain: string[]; range: string[] }> = {
     domain: ["GeoCoordinates", "GeoShape", "Organization", "Person", "Place"],
     range: ["PostalAddress", "Text"],
   },
-  location: {
-    domain: ["Action", "Event", "InteractionCounter", "Organization"],
-    range: ["Place", "PostalAddress", "Text", "VirtualLocation"],
-  },
   openingHours: { domain: ["CivicStructure", "LocalBusiness"], range: ["Text"] },
   telephone: { domain: ["ContactPoint", "Organization", "Person", "Place"], range: ["Text"] },
   email: { domain: ["ContactPoint", "Organization", "Person"], range: ["Text"] },
@@ -125,7 +121,6 @@ function problems(node: Record<string, unknown>): string[] {
 const ALL = [
   fact("what_it_is", "a small hotel", "Harbor Lodge is a small hotel on the shore"),
   fact("address", "1 Shore Road, Arden"),
-  fact("location", "north shore of Lake Arden"),
   fact("hours", "Monday to Friday, 9:00 am to 5:00 pm"),
   fact("contact", "555-010-0142", "Call us at 555-010-0142"),
   fact("email", "desk@example.com", "Email: desk@example.com"),
@@ -165,8 +160,14 @@ describe("factsToJsonLd against the schema.org vocabulary", () => {
 });
 
 describe("factsToJsonLd", () => {
-  it("skips unknown types", () => {
-    const facts = [fact("offering", "boat tours"), fact("person", "A. Keeper"), fact("other", "1998"), fact("x", "y")];
+  it("skips unknown types, and location, which may be the place of anything on the page", () => {
+    const facts = [
+      fact("location", "north shore of Lake Arden"),
+      fact("offering", "boat tours"),
+      fact("person", "A. Keeper"),
+      fact("other", "1998"),
+      fact("x", "y"),
+    ];
     expect(factsToJsonLd(facts, entity("Hotel"))).toEqual({
       "@context": "https://schema.org",
       "@type": "Hotel",
@@ -289,9 +290,36 @@ describe("factsToJsonLd", () => {
     expect(map("Hotel", fact("number", "27 rooms"), fact("number", "28 rooms"))).toEqual({});
   });
 
+  it("takes one address, description, phone and email, and none when facts disagree", () => {
+    for (const [type, property, a, b] of [
+      ["address", "address", "1 Shore Road", "2 Other Road"],
+      ["what_it_is", "description", "Harbor Lodge is a small hotel", "Harbor Lodge is a lake resort"],
+      ["contact", "telephone", "555-010-0142", "555-010-0143"],
+      ["contact", "email", "desk@example.com", "spa@example.com"],
+    ] as const) {
+      expect(map("Hotel", fact(type, a), fact(type, b)), type).toEqual({});
+      expect(map("Hotel", fact(type, a), fact(type, a.toUpperCase())), type).toEqual({ [property]: a });
+    }
+    expect(map("Hotel", fact("contact", "555-010-0142"), fact("contact", "(555) 010-0142"))).toEqual({
+      telephone: "555-010-0142",
+    });
+  });
+
+  it("takes a description or an address only from a passage about the entity", () => {
+    const named = fact("what_it_is", "a small hotel", "The Harbor Lodge is a small hotel");
+    expect(map("Hotel", named)).toEqual({ description: "a small hotel" });
+    for (const quote of ["Lake Cottage is a small hotel", "a small hotel", "Harbor Lodges is a small hotel"]) {
+      expect(map("Hotel", fact("what_it_is", "a small hotel", quote)), quote).toEqual({});
+    }
+    expect(map("Hotel", fact("address", "1 Shore Road", "Find us at 1 Shore Road"))).toEqual({
+      address: "1 Shore Road",
+    });
+    expect(map("Hotel", fact("address", "1 Shore Road", "The chapel is at 1 Shore Road"))).toEqual({});
+  });
+
   it("returns text as stated, which the documented escape makes safe in a script element", () => {
     const value = "</script><script>alert(1)</script>";
-    const out = factsToJsonLd([fact("description", value)], entity("Hotel"));
+    const out = factsToJsonLd([fact("description", value, `Harbor Lodge is ${value}`)], entity("Hotel"));
     expect(out["description"]).toBe(value);
     const json = JSON.stringify(out).replace(/</g, "\\u003c");
     expect(json).not.toContain("<");

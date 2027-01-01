@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACOFrontmatterSchema } from "./aco.schema.js";
 import { CorrectionSchema, FactSchema, ReceiptSchema, SummarySentenceReceiptsSchema } from "./receipt.schema.js";
-import { AttestationSchema, ReceiptRecheckSchema } from "./trust.schema.js";
+import { ATTESTATION_METHODS, AttestationSchema, ReceiptRecheckSchema } from "./trust.schema.js";
 
 const AT = "2027-01-01T08:00:00Z";
 const QUOTE = "The inn has 27 guest rooms.";
@@ -34,11 +34,11 @@ const ACO = {
 };
 
 describe("AttestationSchema", () => {
-  it("accepts the three methods and no other", () => {
-    for (const method of ["pipeline", "person", "domain"]) {
+  it("accepts the known methods and, as an open set, any other non-empty one", () => {
+    for (const method of [...ATTESTATION_METHODS, "identity"]) {
       expect(AttestationSchema.safeParse({ ...PERSON, method }).success, method).toBe(true);
     }
-    expect(AttestationSchema.safeParse({ ...PERSON, method: "identity" }).success).toBe(false);
+    expect(AttestationSchema.safeParse({ ...PERSON, method: "" }).success).toBe(false);
   });
 
   it("needs a name and a date-time with a timezone", () => {
@@ -62,7 +62,8 @@ describe("trust fields on statements and receipts", () => {
     ];
     expect(parse(undefined)).toEqual([true, true, true]);
     expect(parse(PERSON)).toEqual([true, true, true]);
-    expect(parse({ ...PERSON, method: "identity" })).toEqual([false, false, false]);
+    expect(parse({ ...PERSON, method: "identity" })).toEqual([true, true, true]);
+    expect(parse({ ...PERSON, method: 1 })).toEqual([false, false, false]);
   });
 
   it("takes first_party as a boolean only", () => {

@@ -64,8 +64,8 @@ describe("withoutUnearnedClaims", () => {
     });
   });
 
-  it("never lets pipeline through, even when an untyped caller allows it", () => {
-    const out = withoutUnearnedClaims(supplied("pipeline"), { allow: ["pipeline" as "person", "domain"] });
+  it("never lets pipeline through, even when it is allowed", () => {
+    const out = withoutUnearnedClaims(supplied("pipeline"), { allow: ["pipeline", "domain"] });
     expect(JSON.stringify(out)).not.toContain("attested_by");
   });
 
@@ -77,6 +77,14 @@ describe("withoutUnearnedClaims", () => {
     });
     const domain = withoutUnearnedClaims(supplied("domain"), { allow: ["person"] });
     expect(JSON.stringify(domain)).not.toContain("attested_by");
+  });
+
+  it("removes a method it does not know, unless you allow it by name", () => {
+    const aco = supplied("identity");
+    expect(validateACO(aco).valid).toBe(true);
+    const out = withoutUnearnedClaims(aco, { allow: ["person", "domain"] });
+    expect(JSON.stringify(out)).not.toContain("attested_by");
+    expect(withoutUnearnedClaims(aco, { allow: ["identity"] })).toMatchObject({ attested_by: by("identity") });
   });
 
   it("removes a malformed claim, leaves malformed fields alone and does not change its input", () => {

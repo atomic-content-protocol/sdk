@@ -1,4 +1,4 @@
-import { type AttestationMethod, AttestationSchema } from "../schema/trust.schema.js";
+import { AttestationSchema } from "../schema/trust.schema.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -6,10 +6,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export interface UnearnedClaimsOptions {
   /**
    * Attestation methods this caller may claim, because you checked it yourself
-   * (the signed-in approver, the verified domain). Default: none. `pipeline`
-   * cannot be allowed: only the software that made a statement can say so.
+   * (the signed-in approver, the verified domain). Default: none. `pipeline` is
+   * ignored here: only the software that made a statement can say so.
    */
-  allow?: readonly Exclude<AttestationMethod, "pipeline">[];
+  allow?: readonly string[];
 }
 
 /**
@@ -19,7 +19,8 @@ export interface UnearnedClaimsOptions {
  * `attested_by`, so a caller can write `method: pipeline` and still be valid.
  *
  * - `attested_by` goes from the ACO, its facts, its summary sentences and its
- *   receipts, unless it is well-formed and its method is in `allow`.
+ *   receipts, unless it is well-formed and its method is in `allow`. A
+ *   method this version does not know goes too, unless you allow it by name.
  * - `first_party` and `checks` go from every receipt: set them from what you know
  *   and what you rechecked yourself.
  *
@@ -31,7 +32,6 @@ export function withoutUnearnedClaims(
   options: UnearnedClaimsOptions = {}
 ): Record<string, unknown> {
   const allowed = new Set<string>(options.allow);
-  // The type forbids it; this holds for untyped callers too.
   allowed.delete("pipeline");
 
   const attested = (value: unknown): unknown => {

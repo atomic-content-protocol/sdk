@@ -179,7 +179,11 @@ Both pipelines can also write `attested_by` with `method: pipeline` (§3.18) on 
 
 ### Facts as schema.org
 
-`factsToJsonLd(facts, entity)` in `@atomic-content-protocol/core` turns facts into a schema.org JSON-LD object, for search engines that do not read ACOs. It never guesses: a fact is left out when its type has no schema.org property on that entity type, when its value does not parse (`"after 4 PM"` is not opening hours, and `"$40"` names no single currency), or when its passage is about something else, such as the hours of breakfast.
+`factsToJsonLd(facts, entity)` in `@atomic-content-protocol/core` turns facts into a schema.org JSON-LD object, for search engines that do not read ACOs. It never guesses: a fact is left out when its type has no schema.org property on that entity type, when its value does not parse (`"after 4 PM"` is not opening hours, and `"$40"` names no single currency), or when its passage is about something else, such as the hours of breakfast. When two facts give different values for the same property, neither is used; only opening hours may have several.
+
+`location` facts are always left out. A page names many places, such as a trail, a nearby town or a venue, and nothing in the fact says which one is the entity's own. An `address` fact is used.
+
+Expect few properties. Most facts on a real page have no schema.org property, or are about a part of the business and not the whole.
 
 Fact values are text from a web page, and `JSON.stringify` does not escape `<`. Escape it before you put the result in a page, or a value holding `</script>` ends the script element:
 

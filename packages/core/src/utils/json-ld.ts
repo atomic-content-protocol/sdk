@@ -52,7 +52,6 @@ export type JsonLd = {
 const DOMAINS = {
   description: null,
   address: ["Organization", "Person", "Place"],
-  location: ["Organization", "Event"],
   openingHours: ["CivicStructure", "LocalBusiness"],
   telephone: ["Organization", "Person", "Place"],
   email: ["Organization", "Person"],
@@ -65,14 +64,14 @@ const DOMAINS = {
 
 type Property = keyof typeof DOMAINS;
 
-/** Properties with one true value: when two facts disagree, neither is emitted. */
-const SINGLE: ReadonlySet<Property> = new Set([
-  "priceRange",
-  "offers",
-  "foundingDate",
-  "numberOfRooms",
-  "maximumAttendeeCapacity",
-]);
+/** Whether two facts give the same value, whatever the formatting: "(555) 010-0142" is "555-010-0142". */
+function sameValue(property: Property, a: unknown, b: unknown): boolean {
+  const key = (value: unknown) => {
+    const text = JSON.stringify(value).toLowerCase();
+    return property === "telephone" ? text.replace(/\D/g, "") : text;
+  };
+  return key(a) === key(b);
+}
 
 function isA(type: JsonLdEntityType, ancestor: JsonLdEntityType): boolean {
   return type === ancestor || (PARENTS[type] as readonly JsonLdEntityType[]).some((parent) => isA(parent, ancestor));
@@ -220,6 +219,7 @@ const words = (text: string) => text.split(" ");
 /** Words a passage may hold around the value and still say only that the entity has it. */
 const COMMON = words("the our we is are was has have it its");
 const AROUND = {
+  address: words("address located find visit us at on"),
   openingHours: words("open opening hours business from"),
   contact: words("call phone telephone tel email contact reach us at or on by please number address"),
   foundingDate: words("founded established since in on were"),
@@ -248,6 +248,17 @@ function isAboutEntity(quote: string, value: string, entity: JsonLdEntity, aroun
   return keysOf(`${passage.slice(0, at)} ${passage.slice(at + value.length)}`).every((word) => known.has(word));
 }
 
+/**
+ * Whether the passage opens with the entity's name. A description cannot be held to
+ * `isAboutEntity`, since any word may be in one, but its subject can: on a hotel's site
+ * "Lake Cottage is a three-bedroom house" describes the cottage, not the hotel.
+ */
+function startsWithName(quote: string, name: string): boolean {
+  const withoutThe = (text: string) => keysOf(text).join(" ").replace(/^the /, "");
+  const subject = withoutThe(name);
+  return subject !== "" && `${withoutThe(quote)} `.startsWith(`${subject} `);
+}
+
 // --- Fact types to properties ---
 
 /** The properties one fact gives, before the entity type's own properties are applied. */
@@ -259,11 +270,9 @@ function propertiesOf(fact: Fact, entity: JsonLdEntity): Partial<Record<Property
   switch (fact.type.trim().toLowerCase()) {
     case "what_it_is":
     case "description":
-      return { description: value };
+      return startsWithName(quote, entity.name) ? { description: value } : {};
     case "address":
-      return { address: value };
-    case "location":
-      return { location: value };
+      return about(AROUND.address) ? { address: value } : {};
     case "hours":
     case "opening_hours": {
       const openingHours = parseOpeningHours(value);
@@ -315,21 +324,27 @@ function propertiesOf(fact: Fact, entity: JsonLdEntity): Partial<Record<Property
  * - its type is not one of those below, or schema.org does not define the property
  *   on the entity's type;
  * - its receipt's quote does not state its value (`isStatedIn`);
- * - the property takes a typed value and the fact's does not parse as one ("after
- *   4 PM", "9 to 5", "$40"), or its passage says anything besides the value and the
- *   entity ("Breakfast is served daily from 7 am to 10 am");
- * - another fact gives a different value for a property that has only one.
+ * - the property takes a typed value (any but `description` and `address`) and the
+ *   fact's does not parse as one ("after 4 PM", "9 to 5", "$40");
+ * - its passage says anything besides the value and the entity ("Breakfast is served
+ *   daily from 7 am to 10 am"), or, for a description, does not open with the entity's
+ *   name;
+ * - another fact gives a different value for the same property: then neither is used.
+ *   Only `openingHours` may have several. Phone numbers are compared by their digits,
+ *   and emails and text without regard to case.
  *
  * | Fact type | Property |
  * |---|---|
  * | `what_it_is`, `description` | `description`, as stated |
  * | `address` | `address`, as stated |
- * | `location` | `location`, as stated |
  * | `hours`, `opening_hours` | `openingHours`, e.g. `Mo-Fr 09:00-17:00` |
  * | `contact`, `phone`, `telephone`, `email` | `telephone` or `email` |
  * | `founded`, `date` | `foundingDate`, ISO 8601 |
  * | `capacity`, `number` | `numberOfRooms` ("27 guest rooms"); `capacity` also `maximumAttendeeCapacity` ("200 people") |
  * | `price` | `offers` (a price in a named currency) or `priceRange` ("$40 to $120") |
+ *
+ * `location` facts are left out: a page names many places (a trail, a nearby town, a
+ * venue), and nothing in the fact says which one is the entity's own. Use `address`.
  *
  * It reads the facts as given: pass facts about `entity`, with receipts you checked.
  *
@@ -354,7 +369,7 @@ export function factsToJsonLd(facts: readonly Fact[], entity: JsonLdEntity): Jso
       const domain: readonly JsonLdEntityType[] | null = DOMAINS[property];
       if (domain && !domain.some((type) => isA(entity.type, type))) continue;
       const values = found.get(property) ?? [];
-      if (!values.some((v) => JSON.stringify(v) === JSON.stringify(value))) values.push(value);
+      if (!values.some((v) => sameValue(property, v, value))) values.push(value);
       found.set(property, values);
     }
   }
@@ -367,7 +382,7 @@ export function factsToJsonLd(facts: readonly Fact[], entity: JsonLdEntity): Jso
   };
   for (const [property, values] of found) {
     if (values.length === 1) out[property] = values[0];
-    else if (!SINGLE.has(property)) out[property] = values;
+    else if (property === "openingHours") out[property] = values;
   }
   return out;
 }

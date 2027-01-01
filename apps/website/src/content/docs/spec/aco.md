@@ -539,7 +539,7 @@ corrections:
 | Subfield | Type | Required | Description |
 |---|---|---|---|
 | `by` | string | **Yes** | Who attests: the software for `pipeline`, the person for `person`, the verified domain for `domain`. |
-| `method` | string | **Yes** | `"pipeline"`, `"person"` or `"domain"`. |
+| `method` | string | **Yes** | `"pipeline"`, `"person"` or `"domain"`. Open set: later versions may add methods. |
 | `at` | string (ISO 8601) | **Yes** | When: a date and time with `Z` or a `±hh:mm` offset. |
 
 | Method | What it claims | What it does not claim |
@@ -554,6 +554,7 @@ corrections:
 - Whoever changes a statement MUST remove its `attested_by`, or replace it with their own.
 
 **Rules for readers:**
+- Treat an `attested_by` with a `method` you do not know as no attestation: the ACO stays valid, and the statement counts as not attested.
 - Show `attested_by` as a claim and say whose ("approved by Jane Doe, according to example.com"), never as verified, unless you checked it yourself.
 - Recheck the receipt whatever `attested_by` says: it does not replace `verifyReceipt`.
 - An `attested_by` on the ACO does not cover a field whose `provenance` timestamp is later than its `at`: the field was written after it was attested.
