@@ -25,7 +25,7 @@ function label(check: QuoteCheck, claim: CheckedClaim): { text: string; tone: st
   const found = check.status === "verified" || check.status === "still_stated";
   if (found && claim.value_in_quote === false) return { text: "Not backed", tone: "bad" };
   if (check.status === "verified") return { text: "Verified", tone: "good" };
-  if (check.status === "gone") return { text: "Gone", tone: "bad" };
+  if (check.status === "gone") return { text: "Not found on the page now", tone: "bad" };
   if (check.status === "cannot_check") return { text: "Cannot check", tone: "unknown" };
   return check.basis === "quote" ? { text: "Quote found", tone: "partial" } : { text: "Still stated", tone: "partial" };
 }

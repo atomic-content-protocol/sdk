@@ -211,6 +211,7 @@ export interface CheckResponse {
 }
 
 function explain(ref: QuoteRef, result: RecheckResult, why?: string): string {
+  if (why) return why;
   switch (result.status) {
     case "verified":
       return "The page text is unchanged and the quote is where the receipt says.";
@@ -219,9 +220,8 @@ function explain(ref: QuoteRef, result: RecheckResult, why?: string): string {
         ? "The exact quote is on the page now. This input gives the quote only, so this is a text match, not a full receipt check."
         : "The page text or the way it is read has changed. The exact quote is still there.";
     case "gone":
-      return "The page was read and the exact quote is not in it.";
+      return "The exact quote is not in the text we read. The site may have served us a different page.";
     case "cannot_check":
-      if (why) return why;
       if (result.reason === "malformed") return "The receipt is incomplete or malformed.";
       if (result.reason === "blocked_or_thin") return "The page gave too little text to judge. It may block readers.";
       if (result.reason === "truncated")
@@ -235,7 +235,7 @@ function explain(ref: QuoteRef, result: RecheckResult, why?: string): string {
   }
 }
 
-/** Put recheck results (in `quotesOf` order) back on their claims. `why` words a page's own failure. */
+/** Put recheck results (in `quotesOf` order) back on their claims. `why` overrides the message. */
 export function checkedClaims(
   claims: readonly Claim[],
   results: readonly RecheckResult[],

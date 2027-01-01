@@ -27,6 +27,7 @@ export function checkInBrowser(acoJson: string, pageText: string): CheckResponse
   return {
     ...(input.title ? { title: input.title } : {}),
     claims: checkedClaims(input.claims, results, (_ref, result) => {
+      if (result.status === "gone") return "The exact quote is not in the text you pasted.";
       if (result.status !== "cannot_check") return undefined;
       if (result.reason === "blocked_or_thin") return "The pasted text is too short to judge. Paste the whole page.";
       if (result.reason === "extractor_changed") return "The exact quote is not in the text you pasted.";

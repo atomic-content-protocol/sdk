@@ -228,6 +228,7 @@ test("statuses match a local recheckReceipts run, and the page is never echoed",
     const [local] = await recheckReceipts([RECEIPT], { fetchPage: async (url) => extractPageFromHtml(body, url) });
     assert.equal(first(JSON.parse(text))?.status, status);
     assert.equal(local?.status, status);
+    if (status === "gone") assert.match(text, /may have served us a different page/);
     assert.ok(!text.includes("garden"));
     assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
