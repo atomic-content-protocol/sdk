@@ -529,6 +529,22 @@ describe("fetchBodyForUrl — response guards", () => {
 // 6. Truncation
 // ---------------------------------------------------------------------------
 
+describe("extractPageFromHtml — truncated flag", () => {
+  const url = "https://example.com";
+
+  it("is set when maxChars cuts the text, and absent when the text just fits", () => {
+    expect(extractPageFromHtml("<p>0123456789</p>", url, { maxChars: 9 }).truncated).toBe(true);
+    expect(extractPageFromHtml("<p>0123456789</p>", url, { maxChars: 10 })).not.toHaveProperty("truncated");
+  });
+
+  it("is set when the HTML is too long to read whole, even if its text is short", () => {
+    const html = `<body><p>Start.</p>${"<i></i>".repeat(50_000)}<p>The end.</p></body>`;
+    const page = extractPageFromHtml(html, url);
+    expect(page.text).not.toContain("The end.");
+    expect(page.truncated).toBe(true);
+  });
+});
+
 describe("fetchBodyForUrl — truncation", () => {
   it("respects a custom maxChars option", async () => {
     mockFetch(`<html><body>${"x".repeat(500)}</body></html>`);

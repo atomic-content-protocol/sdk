@@ -450,7 +450,8 @@ const ZONE_MIN_TEXT_SHARE = 0.25;
 // Before whitespace is collapsed, so `&nbsp;` and `&#32;` collapse like spaces.
 const flatten = (html: string): string => decodeHtmlEntities(stripTags(html)).replace(/\s+/g, " ").trim();
 
-function extractText(html: string): string {
+/** The page's main text, and whether `MAX_HTML_FOR_EXTRACTION` cut the page before it was read. */
+function extractText(html: string): { text: string; cut: boolean } {
   let stripped = stripComments(html);
   for (const tag of STRIPPED_TAGS) stripped = stripElements(stripped, tag);
 
@@ -459,7 +460,8 @@ function extractText(html: string): string {
   // carrying 276 KB of inline <style> put its entire article past the cut, so
   // the extractor saw only <head> and returned the page title alone. Stripping
   // first takes that same page from 654 KB to 94 KB, article included.
-  if (stripped.length > MAX_HTML_FOR_EXTRACTION) {
+  const cut = stripped.length > MAX_HTML_FOR_EXTRACTION;
+  if (cut) {
     stripped = stripped.slice(0, MAX_HTML_FOR_EXTRACTION);
   }
 
@@ -479,10 +481,10 @@ function extractText(html: string): string {
     const inner = largestInnerOf(stripped, tag);
     if (inner === undefined) continue;
     const text = flatten(inner);
-    if (text.length >= floor) return text;
+    if (text.length >= floor) return { text, cut };
   }
 
-  return bodyText;
+  return { text: bodyText, cut };
 }
 
 /** Longest tag we are willing to inspect; anything longer is treated as text. */
@@ -695,6 +697,8 @@ async function fetchFollowingRedirects(
 export interface FetchedPage {
   /** Main text content, truncated to `maxChars`. */
   text: string;
+  /** True when part of the page was left out of `text`: by `maxChars`, or because its HTML was too long to read whole. */
+  truncated?: true;
   /** `og:title` or `<title>`, when present. */
   title?: string;
   /** `og:image` URL, when present. */
@@ -853,13 +857,15 @@ export function extractPageFromHtml(html: string, url: string, options?: { maxCh
   // and applies MAX_HTML_FOR_EXTRACTION to the stripped result, so the bound on
   // extraction cost is preserved without cutting the article off the page.
   // The total input is already bounded by MAX_RESPONSE_BYTES on the stream.
-  let text = video ? youtubeVideoText(video) : extractText(html);
+  const extracted = video ? { text: youtubeVideoText(video), cut: false } : extractText(html);
+  let text = extracted.text;
   if (!text) {
     text = spaFallback(metaHtml, finalUrl);
   }
 
   return {
     text: text.slice(0, maxChars),
+    ...(extracted.cut || text.length > maxChars ? { truncated: true as const } : {}),
     ...(title ? { title: decodeText(title) } : {}),
     ...(ogImage ? { ogImage } : {}),
     ...(description ? { description: decodeText(description) } : {}),
