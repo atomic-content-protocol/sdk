@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+- **web:** enriching a new or changed page now takes up to 4 model calls instead of 1, and adds roughly 1,000 to 1,800 tokens of receipts to its object. Unchanged pages still take none. A host that builds from a fresh checkout enriches every page on every deploy.
+
+### Added
+- **web:** `acp-web build` writes facts and a summary with receipts, so `acp-check` can check a built site against its live pages (LAB-1907). `--backfill` adds them to unchanged pages built before this. The manifest records `receipts` for each page.
+
+### Fixed
+- **web:** an object served at its `.md` address links back to the page's own address when that ends in a slash (`/about/`), as the draft exchange asks.
+
 ## [0.9.0] - 2027-01-01
 
 ### Upgrade notes

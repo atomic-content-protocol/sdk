@@ -102,7 +102,7 @@ export async function handleWithACP(request: Request, options: ACPOptions): Prom
   // 1. An explicit .md URL.
   if (acoPath && url.pathname.endsWith(".md")) {
     const found = await fetchACO(url, request);
-    const response = isACO(found) ? asACO(found, url) : new Response("Not found", { status: 404 });
+    const response = isACO(found) ? await asLinkedACO(found, url) : new Response("Not found", { status: 404 });
     report({
       response,
       served_format: response.ok ? "aco" : "other",
@@ -155,6 +155,20 @@ function wantsACO(agent: Agent, serveTo: "ai" | "ai_user" | "none") {
   if (serveTo === "none") return false;
   if (serveTo === "ai_user") return agent.bot_class === "ai_user";
   return isAI(agent);
+}
+
+/**
+ * The ACO at its own `.md` address, whose canonical link is the page. `/about.md` is the object of both
+ * `/about` and `/about/`, so the path comes from the object's `source_url` when it names one of the two.
+ * The host stays the one that was asked, so a preview links to itself.
+ */
+async function asLinkedACO(aco: Response, url: URL): Promise<Response> {
+  const text = await aco.text();
+  const frontmatter = text.slice(0, Math.max(0, text.indexOf("\n---", 3)));
+  const source = /^source_url:\s*["']?([^\s"']+)["']?\s*$/m.exec(frontmatter)?.[1];
+  const path = source && URL.canParse(source) ? new URL(source).pathname : null;
+  const page = path && acoPathFor(path) === url.pathname ? new URL(path, url.origin) : url;
+  return asACO(new Response(text, { status: aco.status, headers: aco.headers }), page);
 }
 
 /** The ACO response: Markdown type, the page as canonical, and caches keyed on who asked. */
