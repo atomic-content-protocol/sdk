@@ -1,3 +1,4 @@
+export { type UnearnedClaimsOptions, withoutUnearnedClaims } from "./claims.js";
 export {
   ACPError,
   FetchError,
@@ -20,6 +21,7 @@ export {
 } from "./fetch-url.js";
 export { computeContentHash, normalizeBody } from "./hash.js";
 export { generateId } from "./id.js";
+export { factsToJsonLd, type JsonLd, type JsonLdEntity, type JsonLdEntityType } from "./json-ld.js";
 export {
   DEFAULT_SNAP_THRESHOLD,
   indexSource,

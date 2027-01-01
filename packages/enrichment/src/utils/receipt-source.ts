@@ -1,4 +1,4 @@
-import type { ACO, ReceiptSource, SnapIndex } from "@atomic-content-protocol/core";
+import type { ACO, Attestation, ReceiptSource, SnapIndex } from "@atomic-content-protocol/core";
 import {
   EXTRACTOR_VERSION,
   FALLBACK_EXTRACTOR_VERSION,
@@ -68,4 +68,15 @@ export function receiptsVersionFor(frontmatter: Record<string, unknown>): number
   return typeof current === "number" && Number.isInteger(current) && current > RECEIPTS_VERSION
     ? current
     : RECEIPTS_VERSION;
+}
+
+/**
+ * The `attested_by` (§3.18) for a statement these pipelines made: "our extractor
+ * picked the passage". Put it only on facts from `extractFacts` and sentences from
+ * `groundedSummary`, never on one a caller supplied (see core's `withoutUnearnedClaims`).
+ *
+ * @param tool The software that ran the enrichment, e.g. "@stacklist/mcp-server@2.0.0".
+ */
+export function pipelineAttestation(tool = "@atomic-content-protocol/enrichment"): Attestation {
+  return { by: tool, method: "pipeline", at: new Date().toISOString() };
 }

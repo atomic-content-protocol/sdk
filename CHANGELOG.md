@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Upgrade notes
+- `attested_by` and `corrections` on an ACO, `attested_by` on a fact or summary entry, and `first_party` and `checks` on a receipt are now typed. An ACO that already used one of these names for something else was valid and no longer is. ACOs without them validate as before.
+- If you store ACOs that callers send, call `withoutUnearnedClaims` on them. Removing only `receipts` and `facts` leaves a caller's `attested_by` on the ACO itself.
+
+### Added
+- **core, spec §3.18:** optional trust fields (LAB-1895): `attested_by` (`{ by, method, at }`, with `method` one of `pipeline`, `person`, `domain`) on a fact, a summary entry or the ACO; `first_party` and `checks` (recheck history) on a receipt; `corrections` on the ACO, for what an AI engine got wrong. Exported as `AttestationSchema`, `ATTESTATION_METHODS`, `ReceiptRecheckSchema`, `CorrectionSchema`, `CORRECTION_STATUSES` and their types. Each is a claim by whoever wrote the ACO, not proof, and the spec says how to write and read them.
+- **core:** `withoutUnearnedClaims(frontmatter, { allow })` removes the trust claims a caller is not entitled to make. `pipeline` can never be allowed.
+- **core:** `factsToJsonLd(facts, entity)` maps facts to schema.org JSON-LD. Unknown fact types, values that do not parse, and passages about something other than the entity are skipped. The caller must escape `<` before embedding the result in a page.
+- **enrichment:** the `attest` option makes `FactsPipeline` and `GroundedSummaryPipeline` write `attested_by` with `method: pipeline` on what they make. Off by default, so their output is unchanged. `pipelineAttestation(tool)` builds the same record for callers of `extractFacts` and `groundedSummary`.
+
 ## [0.7.1] - 2026-12-26
 
 YouTube video pages extract to the video's title, channel and description instead of the site footer that every video shared (customer report, 25 Dec). `EXTRACTOR_VERSION` moves to `acp-core-extract/2`.

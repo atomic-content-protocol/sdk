@@ -175,6 +175,20 @@ In `@atomic-content-protocol/enrichment`, `GroundedSummaryPipeline` (or `grounde
 
 What a receipt proves, and what it does not: it proves the passage is on the page. It does not prove the sentence's wording means what the passage says; that still needs a reader.
 
+Both pipelines can also write `attested_by` with `method: pipeline` (§3.18) on each sentence and fact they make: pass `attest: true` in the enrichment options. It is off by default. When you call `groundedSummary` or `extractFacts` yourself, add `pipelineAttestation(tool)` to what they return, and to nothing else. Before you store an ACO that someone else sent, call `withoutUnearnedClaims` from `@atomic-content-protocol/core`, so that it cannot carry your `pipeline` claim.
+
+### Facts as schema.org
+
+`factsToJsonLd(facts, entity)` in `@atomic-content-protocol/core` turns facts into a schema.org JSON-LD object, for search engines that do not read ACOs. It never guesses: a fact is left out when its type has no schema.org property on that entity type, when its value does not parse (`"after 4 PM"` is not opening hours, and `"$40"` names no single currency), or when its passage is about something else, such as the hours of breakfast.
+
+Fact values are text from a web page, and `JSON.stringify` does not escape `<`. Escape it before you put the result in a page, or a value holding `</script>` ends the script element:
+
+```ts
+const jsonLd = factsToJsonLd(facts, { type: "Hotel", name: "Example Inn", url: "https://example.com/" });
+const json = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+const html = `<script type="application/ld+json">${json}</script>`;
+```
+
 ---
 
 ## Idempotency Rules
