@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **website:** `/check` and `POST /api/check` recheck the source quotes of a public Stacklist card, or of a pasted Atomic Content Object, against their live pages, and show the size of the source page as HTML, as plain Markdown and facts first (LAB-1898). Public card copies carry the quote without its offsets, hash or extractor, so those results are labelled "Quote found", never "Verified". A browser-only mode checks a pasted object against pasted page text with no server call. The page fetch connects only to the address it checked, on every redirect, and the answer is JSON that never contains the fetched page.
+- **examples:** `examples/agent-tokens`, a benchmark harness that asks the same questions over raw HTML, plain markdown and facts-first, and grades the answers by code (LAB-1896). Method and harness only; the paid run has not happened, so it makes no claim yet. No package changes.
 
 ## [0.8.0] - 2027-01-01
 
