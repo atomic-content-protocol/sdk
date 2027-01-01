@@ -2,7 +2,7 @@
  * The version of @atomic-content-protocol/core. A test keeps it equal to
  * package.json; the default fetch User-Agent uses it.
  */
-export const CORE_VERSION = "0.8.0";
+export const CORE_VERSION = "0.8.1";
 
 /**
  * The spec version this package implements, and the `acp_version` that `createACO`
