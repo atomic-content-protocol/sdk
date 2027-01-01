@@ -43,6 +43,13 @@ export interface EnrichmentOptions {
    * Examples: "acp-hosted-mcp@0.1.1", "@stacklist/mcp-server@2.0.0".
    */
   tool?: string;
+  /**
+   * When true, `FactsPipeline` and `GroundedSummaryPipeline` write
+   * `attested_by: { by, method: "pipeline", at }` (§3.18) on each fact and summary
+   * sentence they make; `by` is `tool`, or this package's name without one.
+   * Default: false, so what they write does not change until you ask for it.
+   */
+  attest?: boolean;
 }
 
 /**

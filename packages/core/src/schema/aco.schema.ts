@@ -2,7 +2,8 @@ import { z } from "zod";
 import { AuthorSchema, TokenCountsSchema } from "./common.schema.js";
 import { RelationshipEdgeSchema } from "./edge.schema.js";
 import { ProvenanceMapSchema } from "./provenance.schema.js";
-import { FactSchema, MAX_FACTS, ReceiptsSchema } from "./receipt.schema.js";
+import { CorrectionSchema, FactSchema, MAX_FACTS, ReceiptsSchema } from "./receipt.schema.js";
+import { AttestationSchema } from "./trust.schema.js";
 
 // ---------------------------------------------------------------------------
 // Sub-schemas
@@ -277,6 +278,16 @@ export const ACOFrontmatterSchema = z
 
     /** Version of the receipts format; 1 for the format in §3.17. */
     receipts_version: z.number().int().min(1).optional(),
+
+    // -----------------------------------------------------------------------
+    // Trust (§3.18)
+    // -----------------------------------------------------------------------
+
+    /** Who stands behind the whole ACO. A claim by the writer, not proof. See §3.18. */
+    attested_by: AttestationSchema.optional(),
+
+    /** What AI engines got wrong, each with the passage that says otherwise. See §3.18. */
+    corrections: z.array(CorrectionSchema).optional(),
 
     // -----------------------------------------------------------------------
     // Relationships (§3.14)

@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+- `attested_by` and `corrections` on an ACO, `attested_by` on a fact or summary entry, and `first_party` and `checks` on a receipt are now typed. An ACO that already used one of these names for something else was valid and no longer is. ACOs without them validate as before.
+- If you store ACOs that callers send, call `withoutUnearnedClaims` on them. Removing only `receipts` and `facts` leaves a caller's `attested_by` on the ACO itself.
+
 ### Added
 - **core:** `recheckReceipt(receipt)`, `recheckReceipts(receipts)` and `recheckAgainstText(receipt, { text, extractor })` answer whether a receipt's quote is still on the page, with no model call (§3.17, LAB-1894). The result is `verified`, `still_stated` (with the quote's offsets in the text read now), `gone`, or `cannot_check` with a reason (`malformed`, `fetch_failed`, `blocked_or_thin`, `truncated`, `extractor_changed`). The quote is matched exactly, and a match that cuts a number in half does not count ("40 per night" is not stated by "$140 per night", nor "140 rooms" by "1,140 rooms"). Text from another extractor is never `verified`, and never `gone`. A quote missing from a page read only in part is `cannot_check` (`truncated`), not `gone`. Each distinct URL is read once; `fetchPage` replaces the default `fetchPageForUrl`. Known limit: core recognises a block page only when it is under the too-thin gate (`isExtractionTooThin`), so a quote missing from a longer block or error page reads as `gone`. Also exported: `RECHECK_STATUSES` and `RecheckStatusSchema`.
 - **core:** `FetchedPage.truncated` is `true` when part of the page was left out of `text`, by `maxChars` or because its HTML was too long to read whole. It is absent otherwise; extraction output is unchanged.
+- **core, spec §3.18:** optional trust fields (LAB-1895): `attested_by` (`{ by, method, at }`, with the known `method` values `pipeline`, `person` and `domain`, an open set) on a fact, a summary entry or the ACO; `first_party` and `checks` (recheck history) on a receipt; `corrections` on the ACO, for what an AI engine got wrong. Exported as `AttestationSchema`, `ATTESTATION_METHODS`, `ReceiptRecheckSchema`, `CorrectionSchema`, `CORRECTION_STATUSES` and their types. Each is a claim by whoever wrote the ACO, not proof, and the spec says how to write and read them.
+- **core:** `withoutUnearnedClaims(frontmatter, { allow })` removes the trust claims a caller is not entitled to make. `pipeline` can never be allowed, and a method this version does not know is removed unless allowed by name.
+- **enrichment:** the `attest` option makes `FactsPipeline` and `GroundedSummaryPipeline` write `attested_by` with `method: pipeline` on what they make. Off by default, so their output is unchanged. `pipelineAttestation(tool)` builds the same record for callers of `extractFacts` and `groundedSummary`.
 
 ## [0.7.1] - 2026-12-26
 

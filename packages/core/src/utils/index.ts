@@ -1,3 +1,4 @@
+export { type UnearnedClaimsOptions, withoutUnearnedClaims } from "./claims.js";
 export {
   ACPError,
   FetchError,
