@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AttestationSchema, ReceiptRecheckSchema } from "./trust.schema.js";
 
 // ---------------------------------------------------------------------------
 // Receipts (§3.17)
@@ -45,6 +46,13 @@ export const ReceiptSchema = z
     extractor: z.string().min(1),
     /** "sha256:<hex>" of the normalised source text the offsets refer to. */
     content_hash: z.string().regex(/^sha256:[0-9a-f]{64}$/, "must be sha256: followed by 64 lowercase hex digits"),
+    /**
+     * Whether the page belongs to the entity the statement is about (§3.18).
+     * Absent means not known, which is not the same as `false`.
+     */
+    first_party: z.boolean().optional(),
+    /** Rechecks against the live page, oldest first (§3.18). */
+    checks: z.array(ReceiptRecheckSchema).optional(),
   })
   .passthrough()
   .refine((r) => r.end - r.start === r.quote.length, {
@@ -65,6 +73,8 @@ export const SummarySentenceReceiptsSchema = z
     end: z.number().int().min(1),
     text: z.string().min(1),
     receipts: z.array(ReceiptSchema).min(1).max(MAX_RECEIPTS_PER_SENTENCE),
+    /** Who stands behind this sentence (§3.18). */
+    attested_by: AttestationSchema.optional(),
   })
   .passthrough()
   .refine((s) => s.end - s.start === s.text.length, {
@@ -94,7 +104,42 @@ export const FactSchema = z
     /** The value as stated, e.g. "27 guest rooms". */
     value: z.string().min(1),
     receipt: ReceiptSchema,
+    /** Who stands behind this fact (§3.18). */
+    attested_by: AttestationSchema.optional(),
   })
   .passthrough();
 
 export type Fact = z.infer<typeof FactSchema>;
+
+/**
+ * CORRECTION_STATUSES: where a correction stands.
+ *
+ * - `open`: the engine has not been seen to stop making the claim.
+ * - `corrected`: asked again, the engine no longer makes the claim.
+ * - `withdrawn`: the correction itself was wrong or is out of date. Do not use it.
+ */
+export const CORRECTION_STATUSES = ["open", "corrected", "withdrawn"] as const;
+
+export type CorrectionStatus = (typeof CORRECTION_STATUSES)[number];
+
+/**
+ * CorrectionSchema: an AI engine said something the source does not (§3.18):
+ * "engine X said `claim` on this date; the source says `fact`". `claim` is the
+ * engine's wrong answer, so it must never be shown as a statement of its own.
+ */
+export const CorrectionSchema = z
+  .object({
+    /** The engine that was asked, e.g. "chatgpt". Open set. */
+    engine: z.string().min(1),
+    /** When it was asked: ISO 8601 date and time, with `Z` or a `±hh:mm` offset. */
+    asked_at: z.iso.datetime({ offset: true }),
+    /** What the engine said. */
+    claim: z.string().min(1),
+    /** What the source says, as stated in `receipt.quote`. */
+    fact: z.string().min(1),
+    receipt: ReceiptSchema,
+    status: z.enum(CORRECTION_STATUSES),
+  })
+  .passthrough();
+
+export type Correction = z.infer<typeof CorrectionSchema>;

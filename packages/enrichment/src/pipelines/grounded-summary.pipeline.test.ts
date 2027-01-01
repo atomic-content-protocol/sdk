@@ -106,6 +106,18 @@ describe("GroundedSummaryPipeline", () => {
     expect(ACOFrontmatterSchema.safeParse(fm).success).toBe(true);
   });
 
+  it("writes attested_by on each sentence only with attest", async () => {
+    const plain = await new GroundedSummaryPipeline().enrich(makeACO(), fakeProvider());
+    expect(JSON.stringify(plain.aco.frontmatter)).not.toContain("attested_by");
+
+    // Through BatchEnricher, which passes the option on.
+    const enricher = new BatchEnricher(fakeProvider(), [new GroundedSummaryPipeline()]);
+    const made = await enricher.enrichOne(makeACO(), { attest: true });
+    const claim = { by: "@atomic-content-protocol/enrichment", method: "pipeline", at: expect.any(String) };
+    expect(entriesOf(made).map((e) => e.attested_by)).toEqual([claim, claim]);
+    expect(ACOFrontmatterSchema.safeParse(made.frontmatter).success).toBe(true);
+  });
+
   it("points every sentence's offsets inside the final summary", async () => {
     const result = await new GroundedSummaryPipeline().enrich(makeACO(), fakeProvider());
     const summary = result.aco.frontmatter["summary"] as string;
