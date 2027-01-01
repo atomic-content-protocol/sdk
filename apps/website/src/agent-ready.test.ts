@@ -21,6 +21,11 @@ test("pageMarkdown omits the summary line when there is no description", () => {
   assert.equal(pageMarkdown({ id: "a", title: "A", body: "Body" }), "# A\n\nBody\n");
 });
 
+test("pageMarkdown drops MDX imports and component tags", () => {
+  const body = 'import Tool from "./Tool.astro";\n\nBefore.\n\n<Tool />\n\nAfter <b>this</b>.\n';
+  assert.equal(pageMarkdown({ id: "a", title: "A", body }), "# A\n\nBefore.\n\nAfter <b>this</b>.\n");
+});
+
 test("llmsTxt follows the llms.txt layout and lists every page once", () => {
   const txt = llmsTxt({
     site: "https://example.org/",
