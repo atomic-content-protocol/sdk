@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **web:** an object served at its `.md` address links back to the page's own address when that ends in a slash (`/about/`), as the draft exchange asks.
+- **web:** an object read from a compressed origin is no longer served with the origin's `content-encoding` and compressed `content-length`, which did not match the decompressed body. Its strong `etag` becomes a weak one.
 
 ## [0.9.0] - 2027-01-01
 
