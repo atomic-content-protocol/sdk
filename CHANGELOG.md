@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `createACO` now writes `acp_version: "0.3"` instead of `"0.2"`. Nothing else in its output changes, and both versions are valid. Check any code or snapshot that expects exactly `"0.2"`.
 
 ### Added
+- **core:** `checkPage(url)` and the `acp-check` command (`npx @atomic-content-protocol/core <https://page>`) start from a page address, follow its Markdown link, validate the Atomic Content Object there and recheck its receipts, as the draft exchange describes. No model call. Public `https` addresses only, at most 20 source pages and 200 receipts for one object.
 - **spec 0.3:** receipts (§3.17) and trust fields (§3.18) have their own spec version. It only adds optional fields, so every 0.2 object is still valid. `/spec/versions/` lists what each version changed and what a version number promises, and `GOVERNANCE.md` says how changes are decided.
 - **spec §3.17:** rules that were only in the code are written down: which characters are trimmed before hashing, that a match cutting a number in half does not count, and how a fact's words are compared with its quote.
 - **spec, draft:** `/spec/exchange/` proposes how a publisher serves Atomic Content Objects and a reader finds, fetches and checks them over HTTP. Not part of 0.3.

@@ -781,8 +781,25 @@ async function tryFallback(
   return { ...extractPageFromHtml(result.html, finalUrl, { maxChars }), fetchedWith: "fallback" };
 }
 
-/** The plain fetch: redirects re-validated, size and type guards, then extraction. */
-async function fetchPagePlain(url: string, maxChars: number, userAgent: string): Promise<FetchedPage> {
+const PAGE_TYPES = ["text/html", "text/plain", "application/xhtml+xml"];
+
+/** A response read whole, as text, by `fetchDocument`. */
+export interface FetchedDocument {
+  text: string;
+  /** Lowercase, and empty when the server sent none. */
+  contentType: string;
+  /** The `Link` header, or null. */
+  link: string | null;
+  /** The input, or the last hop if it redirected. */
+  url: string;
+}
+
+/** Fetch a text document behind the SSRF, redirect, size and type guards. A missing type is allowed. */
+export async function fetchDocument(
+  url: string,
+  types: readonly string[] = PAGE_TYPES,
+  userAgent: string = DEFAULT_USER_AGENT
+): Promise<FetchedDocument> {
   const { response, finalUrl } = await fetchFollowingRedirects(url, userAgent);
 
   if (!response.ok) {
@@ -803,19 +820,14 @@ async function fetchPagePlain(url: string, maxChars: number, userAgent: string):
   // Refuse non-HTML content types (missing header = allow, to handle servers
   // that omit it on valid HTML responses).
   const contentType = response.headers.get("content-type") ?? "";
-  if (
-    contentType !== "" &&
-    !contentType.includes("text/html") &&
-    !contentType.includes("text/plain") &&
-    !contentType.includes("application/xhtml+xml")
-  ) {
+  if (contentType !== "" && !types.some((type) => contentType.includes(type))) {
     throw new FetchError(`Non-HTML response from ${finalUrl} (Content-Type: ${contentType})`, true, "NON_HTML_CONTENT");
   }
 
   // Read the body; stream failures after headers arrive are treated as transient.
-  let html: string;
+  let text: string;
   try {
-    html = await readBodyCapped(response, finalUrl);
+    text = await readBodyCapped(response, finalUrl);
   } catch (err: unknown) {
     if (err instanceof FetchError) throw err;
     throw new FetchError(
@@ -826,7 +838,19 @@ async function fetchPagePlain(url: string, maxChars: number, userAgent: string):
     );
   }
 
-  return extractPageFromHtml(html, finalUrl, { maxChars });
+  return { text, contentType: contentType.toLowerCase(), link: response.headers.get("link"), url: finalUrl };
+}
+
+/** The plain fetch, then extraction. */
+async function fetchPagePlain(url: string, maxChars: number, userAgent: string): Promise<FetchedPage> {
+  const page = await fetchDocument(url, PAGE_TYPES, userAgent);
+  return extractPageFromHtml(page.text, page.url, { maxChars });
+}
+
+/** The attributes of every `<link>` element, in order. Scripts, styles and comments are not markup. */
+export function linkElements(html: string): Record<string, string>[] {
+  const markup = stripComments(stripElements(stripElements(html, "script"), "style"));
+  return [...tagsNamed(markup, "link")].map(tagAttributes);
 }
 
 /**
