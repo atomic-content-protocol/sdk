@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2027-01-01
+
+Security release. Upgrade if you read Atomic Content Objects you did not write.
+
+### Security
+- **core:** `parseACO`, `parseAndValidateACO` and `FilesystemAdapter` no longer run JavaScript frontmatter. A file opening with `---js` had its frontmatter evaluated as code when it was parsed. It now throws a `ParseError`. YAML and JSON frontmatter are read as before. All earlier versions are affected.
+
 ## [0.8.0] - 2027-01-01
 
 Receipts can be rechecked against the live page, and an ACO can say who stands behind a statement, when it was rechecked and what an AI engine got wrong (§3.18). Nothing changes in what the pipelines write unless `attest` is on, and extraction output is unchanged. Part of project Facts with receipts (LAB-1894, LAB-1895).

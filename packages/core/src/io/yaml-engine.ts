@@ -1,4 +1,5 @@
 import yaml from "js-yaml";
+import { ParseError } from "../utils/errors.js";
 
 /**
  * Shared gray-matter engine used by both `parseACO` and `serializeACO`.
@@ -22,4 +23,15 @@ export const yamlEngine = {
     yaml.dump(obj as Record<string, unknown>, { schema: yaml.JSON_SCHEMA, lineWidth: -1 }),
 };
 
-export const grayMatterOptions = { engines: { yaml: yamlEngine } };
+/**
+ * gray-matter picks an engine from the word after the opening `---`, and its
+ * built-in one for `js` evaluates the block. A file can come from anyone, so
+ * that engine is replaced with one that refuses, under every alias.
+ */
+const refuseJavaScript = {
+  parse: (): never => {
+    throw new ParseError("JavaScript frontmatter is not supported: use YAML");
+  },
+};
+
+export const grayMatterOptions = { engines: { yaml: yamlEngine, javascript: refuseJavaScript } };
