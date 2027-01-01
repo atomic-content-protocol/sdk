@@ -7,6 +7,7 @@ dist/
 .acp/
 .DS_Store
 coverage/
+__pycache__/
 demo-vault/
 .collections/
 .containers/

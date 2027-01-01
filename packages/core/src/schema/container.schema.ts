@@ -31,7 +31,7 @@ export const ContainerFrontmatterSchema = z
     /** Globally unique identifier. UUID v7 recommended; UUID v4 accepted. */
     id: z.string().min(1),
 
-    /** Protocol version this object conforms to (e.g. "0.2"). */
+    /** Protocol version this object conforms to (e.g. "0.3"). */
     acp_version: z.string().min(1),
 
     /** Object type discriminator. Always "container" for this schema. */

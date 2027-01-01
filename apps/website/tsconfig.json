@@ -1,3 +1,7 @@
 {
-  "extends": "astro/tsconfigs/strict"
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    // Vercel compiles api/check.ts and src/check to .js files, so their imports must end in .js there.
+    "rewriteRelativeImportExtensions": true
+  }
 }

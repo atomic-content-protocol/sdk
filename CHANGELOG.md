@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+- `createACO` now writes `acp_version: "0.3"` instead of `"0.2"`. Nothing else in its output changes, and both versions are valid. Check any code or snapshot that expects exactly `"0.2"`.
+
+### Added
+- **spec 0.3:** receipts (§3.17) and trust fields (§3.18) have their own spec version. It only adds optional fields, so every 0.2 object is still valid. `/spec/versions/` lists what each version changed and what a version number promises, and `GOVERNANCE.md` says how changes are decided.
+- **spec §3.17:** rules that were only in the code are written down: which characters are trimmed before hashing, that a match cutting a number in half does not count, and how a fact's words are compared with its quote.
+- **spec, draft:** `/spec/exchange/` proposes how a publisher serves Atomic Content Objects and a reader finds, fetches and checks them over HTTP. Not part of 0.3.
+- **core:** `SPEC_VERSION`, and `migrate` from 0.2 to 0.3.
+- **website:** JSON Schemas at `/schema/0.3/`, 66 test cases at `/conformance/0.3/cases.json`, and `/spec/implement/` for building without these libraries. New page on facts with receipts, and a home page that leads with them.
+- **examples:** `examples/python-receipts`, a receipt checker in Python with no dependencies, run against the same cases in CI.
+- **website:** `/check` and `POST /api/check` recheck the source quotes of a public Stacklist card, or of a pasted Atomic Content Object, against their live pages, and show the size of the source page as HTML, as plain Markdown and facts first (LAB-1898). Public card copies carry the quote without its offsets, hash or extractor, so those results are labelled "Quote found", never "Verified". A browser-only mode checks a pasted object against pasted page text with no server call. The page fetch connects only to the address it checked, on every redirect, and the answer is JSON that never contains the fetched page.
+- **examples:** `examples/agent-tokens`, a benchmark harness that asks the same questions over raw HTML, plain markdown and facts-first, and grades the answers by code (LAB-1896). Method and harness only; the paid run has not happened, so it makes no claim yet. No package changes.
+
 ## [0.8.1] - 2027-01-01
 
 Security release. Upgrade if you read Atomic Content Objects you did not write.

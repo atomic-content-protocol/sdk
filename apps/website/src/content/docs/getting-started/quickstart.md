@@ -14,7 +14,7 @@ The minimal valid ACO has exactly six required fields. Create a file called `my-
 ```yaml
 ---
 id: "550e8400-e29b-41d4-a716-446655440000"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "manual"
 created: "2026-04-10T12:00:00Z"
@@ -35,7 +35,7 @@ That is a valid ACO. You can open it in Obsidian, any text editor, or process it
 | Field | What it is |
 |-------|-----------|
 | `id` | Globally unique identifier. UUID v7 recommended; UUID v4 accepted. |
-| `acp_version` | Protocol version. Use `"0.2"` for the current spec. |
+| `acp_version` | Protocol version. Use `"0.3"` for the current [spec version](/spec/versions/). |
 | `object_type` | Always `"aco"` for a knowledge object. |
 | `source_type` | How this was created: `manual`, `link`, `uploaded_md`, `converted_pdf`, `converted_doc`, `converted_video`, `selected_text`, `llm_capture`. |
 | `created` | ISO 8601 timestamp with timezone, e.g. `"2026-04-10T12:00:00Z"`. |
@@ -48,7 +48,7 @@ Once the required fields are in place, you can add as much or as little enrichme
 ```yaml
 ---
 id: "550e8400-e29b-41d4-a716-446655440000"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-04-10T12:00:00Z"
@@ -113,6 +113,8 @@ Fields you wrote by hand are never overwritten.
 
 ## Next Steps
 
+- Back a fact with its source: [Facts with receipts](/getting-started/facts-with-receipts/)
+- Write your own reader or checker: [Implement it yourself](/spec/implement/)
 - Read the [ACO field reference](/spec/aco/) for the complete schema
 - See [ACO Examples](/examples/aco-examples/) for real-world patterns
 - Understand [Enrichment and Provenance](/spec/enrichment/) to know how auto-generated fields work

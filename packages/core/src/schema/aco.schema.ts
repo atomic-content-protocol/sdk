@@ -115,7 +115,8 @@ export const ACOFrontmatterSchema = z
 
     /**
      * Protocol version this object conforms to.
-     * Value is "0.2" for this spec. Semver-like string.
+     * "0.3" for the current spec. Any value is accepted: a reader ignores what it
+     * does not know rather than refusing a later version.
      */
     acp_version: z.string().min(1),
 
@@ -174,7 +175,7 @@ export const ACOFrontmatterSchema = z
      */
     content_hash: z
       .string()
-      .regex(/^sha256:[0-9a-f]+$/i)
+      .regex(/^sha256:[0-9a-fA-F]+$/)
       .optional(),
 
     /**

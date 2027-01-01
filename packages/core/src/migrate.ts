@@ -7,7 +7,9 @@
  * `acp_version` to another.
  *
  * Current support matrix:
- *   "0.2" → "0.2"  — no-op (identity). Establishes the migration pattern.
+ *   "0.2" → "0.2"  — no-op (identity).
+ *   "0.3" → "0.3"  — no-op (identity).
+ *   "0.2" → "0.3"  — sets `acp_version`. 0.3 only added optional fields.
  *
  * Adding a new migration:
  *   1. Add a new case to the `MIGRATIONS` map (keyed by `"fromVersion→toVersion"`).
@@ -15,8 +17,8 @@
  *      (or mutated) copy. Never mutate the input directly.
  *   3. Add a test in `migrate.test.ts`.
  *
- * Note: `acp_version` in the frontmatter is the PROTOCOL version (e.g. "0.2"),
- * distinct from the schema document version (e.g. v0.4). See CLAUDE.md §Core naming.
+ * Note: `acp_version` in the frontmatter is the PROTOCOL version (`SPEC_VERSION`),
+ * which moves separately from the npm package version.
  */
 
 import { MigrationError } from "./utils/errors.js";
@@ -37,6 +39,8 @@ const MIGRATIONS: Map<string, MigrationFn> = new Map([
     // No-op: same version, nothing to transform.
     (fm) => ({ ...fm }),
   ],
+  ["0.3→0.3", (fm) => ({ ...fm })],
+  ["0.2→0.3", (fm) => ({ ...fm, acp_version: "0.3" })],
 ]);
 
 // ---------------------------------------------------------------------------

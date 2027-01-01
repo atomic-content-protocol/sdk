@@ -35,10 +35,11 @@ export const ReceiptSchema = z
      * The page the source text was read from: an absolute http(s) URL with no
      * surrounding whitespace, since readers turn it into a link (§3.17).
      */
+    // No `i` flag: a JSON Schema pattern cannot carry one.
     // The regex runs first: z.url() trims its input, so a padded URL would pass it.
     url: z
       .string()
-      .regex(/^https?:\/\/\S+$/i, "must be an absolute http(s) URL with no surrounding whitespace")
+      .regex(/^[hH][tT][tT][pP][sS]?:\/\/\S+$/, "must be an absolute http(s) URL with no surrounding whitespace")
       .pipe(z.url({ protocol: /^https?$/ })),
     /** When the source text was read: an ISO 8601 date and time, with `Z` or a `±hh:mm` offset. */
     read_at: z.iso.datetime({ offset: true }),

@@ -53,4 +53,4 @@ export {
 } from "./source-type.js";
 export type { TokenCounts } from "./token-count.js";
 export { approximateTokenCount, computeTokenCounts } from "./token-count.js";
-export { CORE_VERSION, EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION } from "./version.js";
+export { CORE_VERSION, EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION, SPEC_VERSION } from "./version.js";

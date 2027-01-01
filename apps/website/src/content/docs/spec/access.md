@@ -32,7 +32,7 @@ This field is transport-agnostic. It does not specify MCP specifically — it co
 
 ### `rights` — Usage Permissions
 
-What consumers are allowed to do with the content. Informational in ACP v0.2.
+What consumers are allowed to do with the content. Informational in this version.
 
 ```yaml
 rights: "CC-BY-4.0"
@@ -40,7 +40,7 @@ rights: "CC-BY-4.0"
 
 Recommended: SPDX license identifiers (e.g., `"CC-BY-4.0"`, `"CC0-1.0"`, `"MIT"`, `"proprietary"`). Free-text also accepted.
 
-Rights enforcement is NOT required in v0.2 — this field signals intent. Machine-readable enforcement is a future capability.
+Rights enforcement is NOT required in this version — this field signals intent. Machine-readable enforcement is a future capability.
 
 ---
 
