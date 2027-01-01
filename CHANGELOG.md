@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+Receipts can be rechecked against the live page, and an ACO can say who stands behind a statement, when it was rechecked and what an AI engine got wrong (§3.18). Nothing changes in what the pipelines write unless `attest` is on, and extraction output is unchanged. Part of project Facts with receipts (LAB-1894, LAB-1895).
+
 ### Upgrade notes
 - `attested_by` and `corrections` on an ACO, `attested_by` on a fact or summary entry, and `first_party` and `checks` on a receipt are now typed. An ACO that already used one of these names for something else was valid and no longer is. ACOs without them validate as before.
 - If you store ACOs that callers send, call `withoutUnearnedClaims` on them. Removing only `receipts` and `facts` leaves a caller's `attested_by` on the ACO itself.
