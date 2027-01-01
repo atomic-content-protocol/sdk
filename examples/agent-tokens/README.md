@@ -1,8 +1,8 @@
 # Agent token benchmark: raw HTML, plain markdown, facts-first
 
-Does an agent that reads facts with receipts first use fewer tokens than one that reads the page, and does it still answer correctly? This folder holds the harness and the method (Linear LAB-1896). **The paid run has not happened yet, so there are no results here.**
+Does an agent that reads facts with receipts first use fewer tokens than one that reads the page, and does it still answer correctly? This folder holds the harness and the method (Linear LAB-1896). The results of the one paid run are below.
 
-The pages belong to a client. Questions, expected answers, pages and per-question results stay in a private data folder, and the harness refuses a data folder inside this repo. Only code, this method and, later, totals for "the demo client" are committed.
+The pages belong to a client. Questions, expected answers, pages and per-question results stay in a private data folder, and the harness refuses a data folder inside this repo. Only code, this method and the totals for "the demo client" are committed.
 
 ## Arms
 
@@ -43,6 +43,25 @@ No model grades anything.
 ## The claim rule, fixed before the run
 
 Facts-first may be called cheaper than markdown only if, in every group, it is at most one right answer behind markdown, and on `sheet` questions it used at most 80% of markdown's tokens. The sentence must carry the token share of the other two groups. Otherwise the harness prints "No claim".
+
+## Results
+
+One run on 2027-01-01: 45 pages of the demo client, 50 questions, 200 answers, $1.14 in total ($0.02 of it for the summaries). Making the fact sheet had cost $0.04 before.
+
+Mean input tokens per question, with right answers in brackets:
+
+| Group | `html` | `markdown` | `facts` | `text` |
+|---|---:|---:|---:|---:|
+| `sheet` (24) | 92,437 (22) | 22,588 (22) | 6,657 (22) | 5,798 (22) |
+| `page` (20) | 40,627 (20) | 10,360 (20) | 10,031 (19) | 2,880 (20) |
+| `none` (6) | 214,386 (6) | 52,623 (6) | 62,463 (6) | 13,649 (6) |
+
+- **The claim the rule allows:** when the facts hold the answer, facts-first used 30% of the tokens plain markdown used, with no loss in right answers. It used 98% when the answer is only on the page, and 119% when no page has it.
+- **Plain text was cheaper than facts-first in every group.** So facts-first is not the cheapest form of a page, and most of its saving over markdown can be had by dropping addresses and markup. Only the median of the `sheet` group favours facts-first (2,775 against 3,585).
+- **Facts-first was not more accurate:** 47 of 50 right, against 48 in each other arm. One or two answers is noise.
+- **Its quotes were worse.** Seven of its answers quoted text that is not on the page; no other arm had one. Six of the seven quotes came from the generated summaries, which the model quoted as if they were the source. A format that shows summaries to an agent should mark them as not quotable, or show the source quote next to each sentence.
+
+Two answers, both from the facts arm, were left to a reader. Claude read them and marked both wrong.
 
 ## Markdown here and markdown from Cloudflare
 
