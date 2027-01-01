@@ -20,7 +20,13 @@ export const SPEC_VERSION = "0.3";
  * consumers use it to decide whether stored receipts and caches are still
  * comparable with freshly extracted text.
  */
-export const EXTRACTOR_VERSION = "acp-core-extract/2";
+export const EXTRACTOR_VERSION = "acp-core-extract/3";
+
+/**
+ * Receipts made before version 3, whose text had a space at every HTML tag ("Porto , known as").
+ * Version 3 leaves out the ones inside a line and changes nothing else.
+ */
+export const SPACED_EXTRACTOR = /^acp-core-extract\/[12](?:\+|$)/;
 
 /**
  * The extractor stamp for text a caller's fetch fallback produced (a real

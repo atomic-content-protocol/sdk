@@ -118,6 +118,53 @@ describe("recheckAgainstText", () => {
     expect(recheckAgainstText(r, now(REMOVED))).toMatchObject({ status: "cannot_check", reason: "extractor_changed" });
   });
 
+  describe("receipts from before acp-core-extract/3, with a space at every tag (LAB-1903)", () => {
+    const REST = PAGE.slice(PAGE.indexOf("Breakfast"));
+    const LINE = "Porto, known as Oporto (founded 1123), has 1.3 million people [3] and costs $140 2 nights.";
+    const SPACED = "Porto , known as Oporto ( founded 1123 ), has 1.3 million people [3] and costs $140 2 nights .";
+    const old = (quote: string, extractor = "acp-core-extract/2") =>
+      made(QUOTE, { quote, end: made().start + quote.length, extractor });
+
+    it.each(["acp-core-extract/1", "acp-core-extract/2", "acp-core-extract/2+fallback"])(
+      "%s: still_stated",
+      (extractor) => {
+        const text = `${LINE}\n${REST}`;
+        const result = recheckAgainstText(old(SPACED, extractor), now(text));
+        expect(result).toEqual({ status: "still_stated", start: 0, end: LINE.length });
+      }
+    );
+
+    it("a changed word or number is not found", () => {
+      for (const changed of [
+        LINE.replace("1.3", "1.4"),
+        LINE.replace("known", "called"),
+        LINE.replace("$140 2", "$1402"),
+      ]) {
+        expect(recheckAgainstText(old(SPACED), now(`${changed}\n${REST}`))).toMatchObject({
+          reason: "extractor_changed",
+        });
+      }
+    });
+
+    it("a match that cuts a number in half does not count", () => {
+      expect(recheckAgainstText(old("40 , per night"), now(`From $140, per night.\n${REST}`)).status).toBe(
+        "cannot_check"
+      );
+    });
+
+    it("any other extractor's quote must match exactly", () => {
+      const text = now(`${LINE}\n${REST}`);
+      expect(recheckAgainstText(old(SPACED, EXTRACTOR_VERSION), text)).toEqual({ status: "gone" });
+      expect(recheckAgainstText(old(SPACED, "other/2"), text).status).toBe("cannot_check");
+    });
+
+    it("stays fast on a repetitive page", () => {
+      const started = performance.now();
+      recheckAgainstText(old("a ".repeat(400).trim()), now(`${"a".repeat(399)}b `.repeat(250)));
+      expect(performance.now() - started).toBeLessThan(2000);
+    });
+  });
+
   it("too thin to judge: cannot_check, even when the quote is in it", () => {
     for (const text of ["", BLOCK_PAGE, QUOTE]) {
       expect(recheckAgainstText(made(), now(text))).toEqual({ status: "cannot_check", reason: "blocked_or_thin" });

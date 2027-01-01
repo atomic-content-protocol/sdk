@@ -2,7 +2,7 @@ import { type Receipt, ReceiptSchema } from "../schema/receipt.schema.js";
 import { type FetchedPage, fetchPageForUrl, isExtractionTooThin } from "./fetch-url.js";
 import { computeContentHash, normalizeBody } from "./hash.js";
 import { type SnapIndex, verifyReceipt } from "./receipts.js";
-import { EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION } from "./version.js";
+import { EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION, SPACED_EXTRACTOR } from "./version.js";
 
 // ---------------------------------------------------------------------------
 // Live recheck (§3.17): is a receipt's quote still on the page? No model call.
@@ -68,33 +68,53 @@ const NUMBER_AFTER = /^[.,'\u2019]?\p{Nd}/u;
 const STARTS_WITH_DIGIT = /^\p{Nd}/u;
 const ENDS_WITH_DIGIT = /\p{Nd}$/u;
 
+/** True when `text.slice(at, end)` does not cut a number in half: "$140 per night" does not state "40 per night". */
+function isWhole(text: string, at: number, end: number): boolean {
+  const found = text.slice(at, end);
+  return (
+    !(STARTS_WITH_DIGIT.test(found) && NUMBER_BEFORE.test(text.slice(Math.max(0, at - 2), at))) &&
+    !(ENDS_WITH_DIGIT.test(found) && NUMBER_AFTER.test(text.slice(end, end + 2)))
+  );
+}
+
 /**
- * Where the exact quote is in the text: its old offset when it is still there,
- * otherwise the first place. A match that cuts a number in half does not count:
- * "40 per night" is not stated by "$140 per night", nor "5 miles" by "2.5 miles".
- * Returns -1 when not found.
+ * Where the exact quote is in the text: its old offset when it is still there, otherwise the
+ * first place that does not cut a number in half. Undefined when not found.
  */
-function findQuote(quote: string, text: string, oldStart: number): number {
-  const startsWithDigit = STARTS_WITH_DIGIT.test(quote);
-  const endsWithDigit = ENDS_WITH_DIGIT.test(quote);
-  const whole = (at: number) => {
-    const end = at + quote.length;
-    return (
-      !(startsWithDigit && NUMBER_BEFORE.test(text.slice(Math.max(0, at - 2), at))) &&
-      !(endsWithDigit && NUMBER_AFTER.test(text.slice(end, end + 2)))
+function findQuote(quote: string, text: string, oldStart: number): { start: number; end: number } | undefined {
+  const end = oldStart + quote.length;
+  if (text.startsWith(quote, oldStart) && isWhole(text, oldStart, end)) return { start: oldStart, end };
+  for (let at = text.indexOf(quote); at !== -1; at = text.indexOf(quote, at + 1)) {
+    if (isWhole(text, at, at + quote.length)) return { start: at, end: at + quote.length };
+  }
+  return undefined;
+}
+
+/**
+ * `findQuote` for a quote whose text had a space at every tag (`SPACED_EXTRACTOR`): any of its
+ * spaces may be missing now, except one between two numbers, which the extractor always keeps.
+ */
+function findSpacedQuote(quote: string, text: string): { start: number; end: number } | undefined {
+  const pattern = quote
+    .replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
+    .replace(/ /g, (_space, at: number, escaped: string) =>
+      /\p{Nd}(?:\\?[.,])?$/u.test(escaped.slice(Math.max(0, at - 4), at)) &&
+      /^\p{Nd}/u.test(escaped.slice(at + 1, at + 3))
+        ? " "
+        : " ?"
     );
-  };
-  if (text.startsWith(quote, oldStart) && whole(oldStart)) return oldStart;
-  let at = text.indexOf(quote);
-  while (at !== -1 && !whole(at)) at = text.indexOf(quote, at + 1);
-  return at;
+  for (const match of text.matchAll(new RegExp(pattern, "gu"))) {
+    const end = match.index + match[0].length;
+    if (isWhole(text, match.index, end)) return { start: match.index, end };
+  }
+  return undefined;
 }
 
 /**
  * Compare a receipt with a page text already read. Pure, no network.
  *
  * The quote is searched as an exact substring of the normalised text, never
- * fuzzily. `verified` needs the same extractor and a receipt `verifyReceipt`
+ * fuzzily; only the stray spaces of an older extractor may be missing. `verified` needs the same extractor and a receipt `verifyReceipt`
  * accepts. Text too thin to judge (`isExtractionTooThin`) is `cannot_check`,
  * whatever it contains. A quote missing from text that is only part of the page
  * (`truncated`) is `cannot_check`. A longer block or error page is not
@@ -111,8 +131,10 @@ export function recheckAgainstText(receipt: Receipt, source: RecheckSource): Rec
   const sameExtractor = extractor === source.extractor;
   if (sameExtractor && verifyReceipt(parsed.data, page).ok) return { status: "verified", start, end };
 
-  const at = findQuote(quote, page.text, start);
-  if (at !== -1) return { status: "still_stated", start: at, end: at + quote.length };
+  const found =
+    findQuote(quote, page.text, start) ??
+    (SPACED_EXTRACTOR.test(extractor) ? findSpacedQuote(quote, page.text) : undefined);
+  if (found) return { status: "still_stated", ...found };
   if (source.truncated) return cannotCheck("truncated");
   if (sameExtractor) return { status: "gone" };
   return cannotCheck("extractor_changed", `receipt: ${extractor}, page: ${source.extractor}`);
