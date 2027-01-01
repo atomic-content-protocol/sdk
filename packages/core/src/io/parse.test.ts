@@ -244,3 +244,19 @@ describe("parseAndValidateACO — warnings", () => {
     expect(result.warnings).toEqual([]);
   });
 });
+
+describe("parseACO: frontmatter in another language", () => {
+  it.each(["js", " js", "JS", "javascript", "JavaScript", "\tjs ", "\rjs", "js\r"])("never runs %j", (language) => {
+    const state = globalThis as { ran?: boolean };
+    state.ran = false;
+    const file = `---${language}\n{ title: (globalThis.ran = true) }\n---\nbody`;
+    expect(() => parseACO(file)).toThrow(/JavaScript frontmatter is not supported/);
+    expect(() => parseAndValidateACO(file)).toThrow();
+    expect(state.ran).toBe(false);
+  });
+
+  it("still reads YAML named as such, and JSON", () => {
+    expect(parseACO("---yaml\ntitle: A\n---\nbody")).toMatchObject({ frontmatter: { title: "A" }, body: "body" });
+    expect(parseACO('---json\n{"title":"A"}\n---\nbody')).toMatchObject({ frontmatter: { title: "A" }, body: "body" });
+  });
+});
