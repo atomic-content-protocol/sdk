@@ -22,4 +22,8 @@ export const sidebar = [
     label: "Examples",
     items: [{ label: "ACO Examples", slug: "examples/aco-examples" }],
   },
+  {
+    label: "Tools",
+    items: [{ label: "Check the quotes", slug: "check" }],
+  },
 ];

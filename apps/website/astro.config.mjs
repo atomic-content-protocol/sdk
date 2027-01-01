@@ -1,6 +1,22 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { sidebar } from './src/sidebar.mjs';
+
+// The /check page runs core in the browser, and core's hash.js uses node:crypto. Browser bundle only;
+// core's other Node modules (files, DNS) are unused there and dropped, which the build reports as "externalized".
+const browserCrypto = {
+  name: 'browser-crypto',
+  enforce: 'pre',
+  resolveId(id, importer) {
+    if (this.environment.name !== 'client') return;
+    // Core's optional tokenizer: not used here, and its 5 MB file would be published with the site.
+    if (id === 'tiktoken') return { id, external: true };
+    if (id === 'node:crypto' && importer?.endsWith('/utils/hash.js')) {
+      return fileURLToPath(new URL('./src/check/node-crypto.ts', import.meta.url));
+    }
+  },
+};
 
 export default defineConfig({
   site: 'https://www.atomiccontentprotocol.org',
@@ -10,6 +26,7 @@ export default defineConfig({
     '/benchmark': '/',
     '/playground': '/',
   },
+  vite: { plugins: [browserCrypto] },
   integrations: [
     starlight({
       title: 'Atomic Content Objects',

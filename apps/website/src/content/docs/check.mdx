@@ -1,0 +1,38 @@
+---
+title: Check the quotes
+description: Check whether the source quotes in an Atomic Content Object are still on the pages they came from.
+tableOfContents: false
+---
+
+import Checker from "../../components/Checker.astro";
+
+Atomic Content Objects can carry a [receipt](/spec/aco/#317-receipts) for each fact and summary sentence: the exact quote and the page it came from. This tool reads those pages now and looks for the quotes. No model is used.
+
+<Checker />
+
+## What the results mean
+
+- **Verified:** the page text is unchanged and the quote is where the receipt says.
+- **Still stated:** the page or the way it is read has changed, and the exact quote is still there.
+- **Quote found:** the exact quote is on the page, but the input had no full receipt. Public Stacklist cards give the quote, the page and the date only, so their quotes can be found but not verified.
+- **Not backed:** the quote is on the page, but it does not contain the fact's value.
+- **Not found on the page now:** the exact quote is not in the text we read. The site may have served us a different page, such as a block page, so this does not prove the quote was removed.
+- **Cannot check:** there is no answer either way. The reason is next to it.
+
+A quote on the page does not prove that the page is right, or that a summary sentence follows from its quote. Read the quote next to the sentence.
+
+Checking a card or an object sends it to our server, which reads the source pages. We do not save it. At most 5 pages and 60 quotes are checked at a time, over https only, and a page can be up to 2 MB.
+
+## For agents
+
+Send a `POST` to `https://www.atomiccontentprotocol.org/api/check` with `Content-Type: application/json` and one of these bodies:
+
+```json
+{ "url": "https://stacklist.com/card/<id>" }
+```
+
+```json
+{ "aco": { "summary": "…", "facts": [], "receipts": {} } }
+```
+
+The answer is JSON. Each entry in `claims` has `checks`, each with a `status` (`verified`, `still_stated`, `gone` or `cannot_check`), a `basis` (`receipt`, or `quote` when the input had the quote only) and a `message`. A fact also has `value_in_quote`: when it is `false`, the quote does not back the fact, whatever its status. `tokens` has the estimated size of the source page as HTML, as plain Markdown, and facts first. An input that cannot be checked gives status 400 and an `error`.
