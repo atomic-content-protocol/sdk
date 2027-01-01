@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { Receipt } from "../schema/receipt.schema.js";
 import type { RecheckStatus } from "../schema/recheck.schema.js";
 import { FetchError } from "./errors.js";
-import type { FetchedPage } from "./fetch-url.js";
+import { extractPageFromHtml, type FetchedPage } from "./fetch-url.js";
 import { indexSource, receiptFor } from "./receipts.js";
 import { type RecheckResult, recheckAgainstText, recheckReceipt, recheckReceipts } from "./recheck.js";
 import { EXTRACTOR_VERSION, FALLBACK_EXTRACTOR_VERSION } from "./version.js";
@@ -77,6 +77,39 @@ describe("recheckAgainstText", () => {
     // A whole match later on the page still counts.
     const both = `${PAGE.replace("$40", "$400")}\nDogs stay for a fee of $40.`;
     expect(recheckAgainstText(end, now(both)).status).toBe("still_stated");
+  });
+
+  it("does not find a quote inside a number with separators, at either end", () => {
+    const text = (line: string) => `${PAGE}\n${line}`;
+    const status = (quote: string, before: string, after: string) => {
+      const source = { text: text(before), url: URL_A, readAt: "2026-12-23T08:00:00Z" };
+      const r = receiptFor(quote, source);
+      expect(r?.quote).toBe(quote);
+      return recheckAgainstText(r as Receipt, now(text(after))).status;
+    };
+    const rooms = "140 rooms in the hotel";
+    for (const n of ["1,140", "1.140", "1'140", "1’140"]) {
+      expect(status(rooms, `Now ${rooms}.`, `There are now ${n} rooms in the hotel.`)).toBe("gone");
+    }
+    expect(status("5 miles of trails", "Over 5 miles of trails.", "Just over 2.5 miles of trails.")).toBe("gone");
+    const fee = "The boat fee is $40";
+    for (const n of ["40.50", "40,000"]) expect(status(fee, `${fee}.`, `Note. The boat fee is $${n}.`)).toBe("gone");
+    // Ordinary punctuation next to a number is not part of it.
+    for (const tail of [".", ". Book ahead.", ", 7 days a week."]) {
+      expect(status(fee, `${fee}!`, `Note. ${fee}${tail}`)).toBe("still_stated");
+    }
+    expect(status("40 rooms with a view", "All 40 rooms with a view.", "Floor 3, 40 rooms with a view.")).toBe(
+      "still_stated"
+    );
+  });
+
+  it("a page read only in part: a missing quote is cannot_check, a found one still counts", () => {
+    const cut = (text: string, extractor?: string) => ({ ...now(text, extractor), truncated: true });
+    const unknown = { status: "cannot_check", reason: "truncated" };
+    expect(recheckAgainstText(made(), cut(REMOVED))).toEqual(unknown);
+    expect(recheckAgainstText(made(), cut(REMOVED, "other/1"))).toEqual(unknown);
+    expect(recheckAgainstText(made(), cut(MOVED)).status).toBe("still_stated");
+    expect(recheckAgainstText(made(), cut(PAGE)).status).toBe("verified");
   });
 
   it("another extractor: never verified, and never gone", () => {
@@ -164,6 +197,16 @@ describe("recheckReceipt", () => {
     const fromBrowser = made(QUOTE, { extractor: FALLBACK_EXTRACTOR_VERSION });
     expect((await recheckReceipt(fromBrowser, { fetchPage: browser })).status).toBe("verified");
     expect((await recheckReceipt(fromBrowser, { fetchPage: async () => page(PAGE) })).status).toBe("still_stated");
+  });
+
+  it("a quote past the cut is cannot_check, and gone only when the whole page was read", async () => {
+    const html = `<p>${"Filler words. ".repeat(100)}</p><p>${QUOTE}</p>`;
+    const read = (maxChars: number, body = html) => ({
+      fetchPage: async (url: string) => extractPageFromHtml(body, url, { maxChars }),
+    });
+    expect(await recheckReceipt(made(), read(1_000))).toEqual({ status: "cannot_check", reason: "truncated" });
+    expect((await recheckReceipt(made(), read(10_000))).status).toBe("still_stated");
+    expect(await recheckReceipt(made(), read(10_000, html.replace(QUOTE, "")))).toEqual({ status: "gone" });
   });
 
   it("uses fetchPageForUrl by default, so its guard applies", async () => {
