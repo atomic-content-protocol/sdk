@@ -189,6 +189,24 @@ describe("an object written to cause harm", () => {
 describe("the default fetch", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("makes every request through options.fetch, when given", async () => {
+    const host = "https://93.184.216.34";
+    const md = await object({
+      source_url: `${host}/rooms`,
+      facts: [fact(undefined, receipt(undefined, `${host}/src`))],
+    });
+    const global = vi.fn();
+    vi.stubGlobal("fetch", global);
+    const fetch = vi.fn(async (input: unknown) => {
+      if (input === `${host}/o/1.md`) return new Response(md, { headers: { "content-type": "text/markdown" } });
+      return new Response(`<p>${TEXT}</p>`, { headers: { "content-type": "text/html", link: LINK } });
+    });
+    const check = await checkPage(`${host}/rooms`, { fetch: fetch as typeof globalThis.fetch });
+    expect(check).toMatchObject({ status: "checked", claims: [{ verdict: "confirmed" }] });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${host}/rooms`, `${host}/o/1.md`, `${host}/src`]);
+    expect(global).not.toHaveBeenCalled();
+  });
+
   it.each(["http://inn.test/rooms", "https://localhost/rooms", "https://169.254.169.254/"])(
     "refuses %s",
     async (url) => {

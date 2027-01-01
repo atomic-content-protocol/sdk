@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **mcp:** new package `packages/mcp`, not on npm yet: an MCP server over stdio with one tool, `check_page`, that returns a page's facts with their quotes, sources and verdicts (LAB-1906). It replaces the deprecated server of the same name.
+- **core:** `checkPage` and `fetchPageForUrl` take a `fetch` option, so a caller can supply one whose connection goes only to an address it checked. The default is unchanged.
+
+### Security
+- **core:** the page fetch also refuses `fec0::/10`, the old private IPv6 range.
+
 ## [0.9.0] - 2027-01-01
 
 ### Upgrade notes
