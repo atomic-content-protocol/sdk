@@ -523,24 +523,60 @@ function tagAttributes(tagInner: string): Record<string, string> {
   return attrs;
 }
 
-/** Replace every `<…>` tag with a space, linearly; a `<` with no `>` within MAX_TAG_LENGTH is kept as text. */
+/**
+ * Elements that sit inside a line of text, so their tags are no word break. Any other tag is one,
+ * custom elements included: two words run together read worse than one space too many.
+ */
+const INLINE_TAGS = new Set(
+  (
+    "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd mark nobr q s samp small " +
+    "span strike strong sub sup time tt u var wbr"
+  ).split(" ")
+);
+
+/** A number, perhaps with its separator, that a digit right after it would extend. */
+const NUMBER_AT_END = /\p{Nd}[.,]?$/u;
+const DIGIT_AT_START = /^\p{Nd}/u;
+
+/**
+ * Remove every `<…>` tag, linearly; a `<` with no `>` within MAX_TAG_LENGTH is kept as text.
+ *
+ * Tags between two pieces of text become a space, unless all of them are inline: `<b>Porto</b>, known`
+ * is "Porto, known". Two exceptions keep the space, since the page's CSS usually sets such text apart:
+ * one element closing where another opens (`</span><span>`), and a tag between two numbers, where
+ * `$140<span>2 nights</span>` would otherwise state a price of $1402.
+ */
 function stripTags(html: string): string {
   let out = "";
   let pos = 0;
+  let tags = false;
+  let closed = false;
+  let spaced = false;
+  const append = (text: string) => {
+    if (!text) return;
+    if (tags && (spaced || (DIGIT_AT_START.test(text) && NUMBER_AT_END.test(out.slice(-3))))) out += " ";
+    out += text;
+    tags = closed = spaced = false;
+  };
   for (;;) {
     const lt = html.indexOf("<", pos);
     if (lt === -1) break;
     const gt = html.indexOf(">", lt + 1);
     if (gt === -1) break;
     if (gt - lt > MAX_TAG_LENGTH) {
-      out += html.slice(pos, lt + 1);
+      append(html.slice(pos, lt + 1));
       pos = lt + 1;
       continue;
     }
-    out += `${html.slice(pos, lt)} `;
+    append(html.slice(pos, lt));
+    const [, slash, name = ""] = /^(\/?)([a-z]+)(?=[\s/>])/i.exec(html.slice(lt + 1, lt + 12)) ?? [];
+    tags = true;
+    if (!INLINE_TAGS.has(name.toLowerCase()) || (closed && !slash && name.toLowerCase() !== "wbr")) spaced = true;
+    if (slash) closed = true;
     pos = gt + 1;
   }
-  return out + html.slice(pos);
+  append(html.slice(pos));
+  return out;
 }
 
 // Extract a <meta> tag's content attribute where `attr` equals `value`

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 - `createACO` now writes `acp_version: "0.3"` instead of `"0.2"`. Nothing else in its output changes, and both versions are valid. Check any code or snapshot that expects exactly `"0.2"`.
+- Text read from a page changes, so `content_hash` and quote offsets do too: new receipts say `acp-core-extract/3`. Receipts from versions 1 and 2 can still be checked. On an unchanged page they now read as `still_stated`, not `verified`. An older SDK may answer `cannot_check` for a version 3 receipt.
+
+### Fixed
+- **core:** a tag inside a line (`a`, `b`, `span`, `sup`, `wbr` and similar) no longer puts a space in the page's text: `<b>Porto</b>, known as` reads "Porto, known as", not "Porto , known as" (LAB-1903). Block tags, two elements side by side, and a tag between two numbers still do, so `$140<span>2 nights</span>` never reads as $1402.
 
 ### Added
 - **core:** `checkPage(url)` and the `acp-check` command (`npx @atomic-content-protocol/core <https://page>`) start from a page address, follow its Markdown link, validate the Atomic Content Object there and recheck its receipts, as the draft exchange describes. No model call. Public `https` addresses only, at most 20 source pages and 200 receipts for one object.

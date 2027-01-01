@@ -1303,3 +1303,43 @@ describe("fetchPageForUrl — fallback", () => {
     expect(aco.frontmatter.fetch_status).toEqual({ ok: true, fetchedWith: "fetch" });
   });
 });
+
+describe("spaces at HTML tags (LAB-1903)", () => {
+  const text = (html: string) => extractPageFromHtml(`<body>${html}</body>`, "https://example.com/t").text;
+
+  it.each([
+    ["www<wbr>.cm-porto<wbr>.pt", "www.cm-porto.pt"],
+    ["<b>Porto</b>, known as", "Porto, known as"],
+    ["It is <a href='/c'>a city</a>.", "It is a city."],
+    ["(<I>since</I> <em><strong>1996</strong></em>)", "(since 1996)"],
+    ["H<sub>2</sub>O and the 20<sup>th</sup>", "H2O and the 20th"],
+    ["<span class='cap'>T</span>he lodge", "The lodge"],
+    ["a<a id='x'></a>nchor", "anchor"],
+  ])("an inline tag adds no space: %s", (html, expected) => {
+    expect(text(html)).toBe(expected);
+  });
+
+  it.each([
+    ["<p>One</p><p>Two</p>", "One Two"],
+    ["<ul><li>One</li><li>Two</li></ul>", "One Two"],
+    ["<table><tr><td>One</td><td>Two</td></tr></table>", "One Two"],
+    ["One<br>Two<br/>Three<hr>Four", "One Two Three Four"],
+    ["<div><b>One</b></div><div><i>Two</i></div>", "One Two"],
+    ["<b>One</b><p>Two</p>", "One Two"],
+    ["<my-badge>One</my-badge>Two<button>Three</button>", "One Two Three"],
+    ["<article-x>One</article-x><abbr-y>Two</abbr-y>", "One Two"],
+  ])("any other tag still separates words: %s", (html, expected) => {
+    expect(text(html)).toBe(expected);
+  });
+
+  it("two elements side by side stay apart, as CSS usually shows them", () => {
+    expect(text("<a>Rooms</a><a>Dining</a>")).toBe("Rooms Dining");
+    expect(text("<span>Price</span><span>$40</span>")).toBe("Price $40");
+  });
+
+  it("never joins two numbers into one", () => {
+    expect(text("$140<span>2 nights</span>")).toBe("$140 2 nights");
+    expect(text("<b>$1,</b>140 and 5.<i>5</i>")).toBe("$1, 140 and 5. 5");
+    expect(text("10<sup>6</sup> cells")).toBe("10 6 cells");
+  });
+});
