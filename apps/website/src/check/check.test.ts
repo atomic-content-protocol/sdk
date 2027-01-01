@@ -369,6 +369,20 @@ test("a link in the header works, and the speaker is the host that served the ob
   assert.equal(first(result)?.status, "verified");
 });
 
+test("a .txt object on a platform's file server is read, and that server is the speaker", async () => {
+  const { options } = await site((req, res) => {
+    if (req.headers.host === "cdn.example.net") {
+      return void res.writeHead(200, { "content-type": "text/plain" }).end(objectText());
+    }
+    html(LINKED.replace("/rooms.md", "https://cdn.example.net/rooms.txt"))(req, res);
+  });
+  const result = await answer({ url: PAGE_URL }, options);
+  assert.equal(result.speaker, "cdn.example.net");
+  assert.equal(first(result)?.status, "verified");
+  // The install page says so: such a server cannot send the link back to the page.
+  assert.match(result.warnings?.join() ?? "", /does not link back/);
+});
+
 test("a page with nothing to check says which, and how to publish", async () => {
   const empty = { summary: undefined, receipts: undefined };
   for (const [listener, reason] of [
