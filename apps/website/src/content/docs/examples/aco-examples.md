@@ -14,7 +14,7 @@ The smallest valid ACO. Six required fields, no optional fields, content body pr
 ```yaml
 ---
 id: "550e8400-e29b-41d4-a716-446655440000"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "manual"
 created: "2026-04-10T12:00:00Z"
@@ -45,7 +45,7 @@ A realistic ACO captured from a web article and enriched by AI. This is from the
 ```yaml
 ---
 id: "01952f8a-3b4c-7d5e-6f07-a8b9c0d1e2f3"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-02-23T10:30:00Z"
@@ -143,7 +143,7 @@ A Container grouping three related ACOs into a curated collection.
 ```yaml
 ---
 id: "01952a3b-cccc-0000-0000-000000000001"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "container"
 created: "2026-02-20T08:00:00Z"
 modified: "2026-02-23T14:00:00Z"
@@ -184,3 +184,9 @@ spec, early ecosystem tooling, and security analysis from the research community
 - The Container has its own `summary`, `tags`, and `visibility` — independent of the ACOs it contains.
 - The Markdown body is a curator's note about why these objects are grouped.
 - Containment is by reference. Removing an ID from `objects` does not delete the ACO.
+
+---
+
+## Facts that carry their source
+
+For a real fact with the quote, page and hash behind it, and what happens when someone changes it, see [Facts with receipts](/getting-started/facts-with-receipts/).

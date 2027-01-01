@@ -11,7 +11,7 @@ An **Atomic Content Object (ACO)** is the core primitive of ACP. It is a Markdow
 ---
 # Identity
 id: "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-02-23T10:30:00Z"
@@ -88,7 +88,7 @@ connect to external data sources and tools...
 | Field | Type | Required | Immutable | Description |
 |---|---|---|---|---|
 | `id` | string (UUID v7) | **Yes** | Yes | Globally unique identifier. UUID v7 recommended; UUID v4 accepted. |
-| `acp_version` | string | **Yes** | No | Protocol version. Value: `"0.2"` for this spec. |
+| `acp_version` | string | **Yes** | No | Spec version the object follows. Value: `"0.3"` for this spec. See [Versions and changes](/spec/versions/). |
 | `object_type` | string enum | **Yes** | Yes | Always `"aco"` for a knowledge object. |
 | `source_type` | string enum | **Yes** | Yes | How this ACO was created. See §3.3. |
 | `created` | string (ISO 8601) | **Yes** | Yes | Creation timestamp. UTC with timezone designator. Immutable after creation. |
@@ -481,18 +481,18 @@ The fields:
 | `facts` | array (at most 12) | Facts the source states: `type` (open set, e.g. `"price"`, `"capacity"`), `value` as stated, and one `receipt`. |
 | `receipts_version` | integer | Version of this format; `1`. |
 
-**Source text, offsets and hash.** The source text is the extracted text the ACO was built from (for a link, the page text after HTML entities are decoded once), normalised exactly as for `content_hash` (§3.5): CRLF and lone CR become LF, leading and trailing whitespace is trimmed, and the result is in Unicode NFC. `start` and `end` count UTF-16 code units in that normalised text (what JavaScript's `String.prototype.slice` uses); an implementation that indexes by code point MUST convert, or offsets after any character outside the Basic Multilingual Plane, such as an emoji, are wrong. `content_hash` is the SHA-256 of the normalised text encoded as UTF-8.
+**Source text, offsets and hash.** The source text is the extracted text the ACO was built from (for a link, the page text after HTML entities are decoded once), normalised exactly as for `content_hash` (§3.5): CRLF and lone CR become LF, leading and trailing whitespace is trimmed (the exact characters are in [Implement it yourself](/spec/implement/#where-implementations-go-wrong)), and the result is in Unicode NFC. `start` and `end` count UTF-16 code units in that normalised text (what JavaScript's `String.prototype.slice` uses); an implementation that indexes by code point MUST convert, or offsets after any character outside the Basic Multilingual Plane, such as an emoji, are wrong. `content_hash` is the SHA-256 of the normalised text encoded as UTF-8.
 
 **Rules:**
 - A receipt's quote MUST equal the normalised source text from `start` to `end`, and the normalised source text MUST hash to `content_hash`.
-- A fact's `value` MUST be stated by its receipt's quote. Snapping a quote to the page tolerates small differences in wording, so a consumer that relies on a fact MUST check that the value's words and numbers appear in `receipt.quote`, not only that the receipt verifies.
+- A fact's `value` MUST be stated by its receipt's quote. Snapping a quote to the page tolerates small differences in wording, so a consumer that relies on a fact MUST check that the value's words and numbers appear in `receipt.quote`, not only that the receipt verifies. How words are compared is in [Implement it yourself](/spec/implement/#check-that-a-quote-states-the-fact).
 - Locating a quote assumes words are separated by spaces. Text in scripts written without spaces (Chinese, Japanese, Thai) cannot be snapped reliably; implementations MAY decline to make receipts for it.
 - A receipt never points at the page title; titles are not body text.
 - A summary sentence without a receipt that verifies SHOULD be dropped, not kept unbacked. A length limit drops whole sentences; it never cuts one.
 - An entry never has an empty `receipts` list. A consumer that reports how many sentences are backed counts the sentences in `summary`, not the entries, and ignores an entry whose `text` is no longer at its offsets.
 - If a human edits the summary, its `receipts.summary` entries SHOULD be removed along with its `provenance` entry (§3.13). Validators report entries whose `text` is no longer at their offsets as a warning.
 - Receipts supplied by a third party are not trusted until checked against the source text. That check proves the quote is there, not that it supports the statement; for what else a third party may claim, see §3.18.
-- A receipt MAY be rechecked against the live page, with one of four results: `verified` (same extractor, same source text, quote at its offsets), `still_stated` (the text or the extractor changed, and the exact quote is still on the page), `gone` (the page was read in full with the same extractor and the quote is not in its text) or `cannot_check` (the page could not be read or judged, or the quote was not found and the page was read only in part or the extractor changed). `cannot_check` MUST NOT be reported as a pass or as `gone`. A block or error page long enough to look like a real page can read as `gone`, so `gone` means the quote was not in the text read, not that the statement is false.
+- A receipt MAY be rechecked against the live page, with one of four results: `verified` (same extractor, same source text, quote at its offsets), `still_stated` (the text or the extractor changed, and the exact quote is still on the page), `gone` (the page was read in full with the same extractor and the quote is not in its text) or `cannot_check` (the page could not be read or judged, or the quote was not found and the page was read only in part or the extractor changed). The quote is searched for exactly, and a match that cuts a number in half does not count: "40 per night" is not stated by "$140 per night". `cannot_check` MUST NOT be reported as a pass or as `gone`. A block or error page long enough to look like a real page can read as `gone`, so `gone` means the quote was not in the text read, not that the statement is false.
 
 ---
 
@@ -621,4 +621,4 @@ These fields MUST NOT change after creation: `id`, `object_type`, `source_type`,
 
 ### Forward compatibility
 
-Implementations MUST ignore fields they do not recognize. This allows future schema versions to add fields without breaking existing parsers.
+Implementations MUST ignore fields they do not recognize. They MUST NOT refuse an object because its `acp_version` is later than the one they know. This allows future versions to add fields without breaking existing parsers.

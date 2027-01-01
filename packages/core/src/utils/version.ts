@@ -5,6 +5,13 @@
 export const CORE_VERSION = "0.8.0";
 
 /**
+ * The spec version this package implements, and the `acp_version` that `createACO`
+ * writes. It moves only when the spec does, not with every package release. 0.3 is
+ * 0.2 plus receipts (§3.17) and trust fields (§3.18); every 0.2 object is still valid.
+ */
+export const SPEC_VERSION = "0.3";
+
+/**
  * Identifies how a page's text was extracted. Stored on every receipt (§3.17):
  * offsets made against text from one extractor do not fit text from another.
  *

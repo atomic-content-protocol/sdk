@@ -1,0 +1,1349 @@
+{
+  "spec_version": "0.3",
+  "about": "Inputs and the answers any implementation of the Atomic Content Object spec should give. How to run them: https://www.atomiccontentprotocol.org/spec/implement/",
+  "validate": [
+    {
+      "name": "the six required fields are enough",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "manual",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a 0.2 object is still valid",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.2",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": true
+    },
+    {
+      "name": "a later version is not a reason to refuse",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.9",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "field_from_the_future": {
+          "a": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown fields are allowed at every level",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "u",
+          "name": "n",
+          "team": "x"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            },
+            "note": "kept"
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "id is required",
+      "object": {
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "acp_version is required",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "object_type is required",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "source_type is required",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "created is required",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "author is required",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "object_type is aco",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "card",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "source_type is a closed list",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "webpage",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms"
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "a fact with its receipt",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ],
+        "receipts_version": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "a fact needs a receipt",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms"
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "at most 12 facts",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          },
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "a receipt needs its content_hash",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "the receipt hash is lowercase",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2ACD9F2B5B5F2703E92AC47A4E89E234D9FC2FC7D2D9916D9DB5CE4D9CE6859B"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "the receipt url is http or https",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "ftp://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "the receipt url has no surrounding whitespace",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": " https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "read_at has a timezone",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "end minus start is the quote length",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 41,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": false
+    },
+    {
+      "name": "a summary sentence with its receipt",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "summary": "The inn has 27 guest rooms.",
+        "receipts": {
+          "summary": [
+            {
+              "start": 0,
+              "end": 27,
+              "text": "The inn has 27 guest rooms.",
+              "receipts": [
+                {
+                  "quote": "The inn has 27 guest rooms on two floors",
+                  "start": 0,
+                  "end": 40,
+                  "url": "https://example.com/rooms",
+                  "read_at": "2027-01-01T08:00:00Z",
+                  "extractor": "example-extract/1",
+                  "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+                }
+              ]
+            }
+          ]
+        },
+        "receipts_version": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "a summary entry has at least one receipt",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "summary": "The inn has 27 guest rooms.",
+        "receipts": {
+          "summary": [
+            {
+              "start": 0,
+              "end": 27,
+              "text": "The inn has 27 guest rooms.",
+              "receipts": []
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "an attestation",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+            },
+            "attested_by": {
+              "by": "Jane Doe",
+              "method": "person",
+              "at": "2027-01-01T09:00:00Z"
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "an attestation with an unknown method is valid, and counts as none",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "attested_by": {
+          "by": "Jane Doe",
+          "method": "later-method",
+          "at": "2027-01-01T09:00:00Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "an attestation says when",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "attested_by": {
+          "by": "Jane Doe",
+          "method": "person"
+        }
+      },
+      "valid": false,
+      "json_schema_catches": true
+    },
+    {
+      "name": "a recheck entry names its extractor",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b",
+              "checks": [
+                {
+                  "at": "2027-01-02T08:00:00Z",
+                  "status": "gone"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": false
+    },
+    {
+      "name": "a recheck that could not check may leave it out",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "facts": [
+          {
+            "type": "capacity",
+            "value": "27 guest rooms",
+            "receipt": {
+              "quote": "The inn has 27 guest rooms on two floors",
+              "start": 0,
+              "end": 40,
+              "url": "https://example.com/rooms",
+              "read_at": "2027-01-01T08:00:00Z",
+              "extractor": "example-extract/1",
+              "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b",
+              "checks": [
+                {
+                  "at": "2027-01-02T08:00:00Z",
+                  "status": "cannot_check"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "a core relationship type",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "relationships": [
+          {
+            "rel_type": "references",
+            "target_id": "https://example.com/"
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "an extension relationship type",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "relationships": [
+          {
+            "rel_type": "x-cites",
+            "target_id": "https://example.com/"
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "other relationship types need x-",
+      "object": {
+        "id": "01952a3b-4c5d-7e8f-9a0b-1c2d3e4f5a6b",
+        "acp_version": "0.3",
+        "object_type": "aco",
+        "source_type": "link",
+        "created": "2027-01-01T08:00:00Z",
+        "author": {
+          "id": "user-1",
+          "name": "Example Author"
+        },
+        "source_url": "https://example.com/rooms",
+        "relationships": [
+          {
+            "rel_type": "cites",
+            "target_id": "https://example.com/"
+          }
+        ]
+      },
+      "valid": false,
+      "json_schema_catches": true
+    }
+  ],
+  "hash": [
+    {
+      "name": "plain text",
+      "text": "The inn has 27 guest rooms.",
+      "content_hash": "sha256:e19ae15f6c4f7e4fd136efdb5e220f3fb4ef4d3ded62642061ec3d8d2c757248"
+    },
+    {
+      "name": "CRLF and lone CR become LF",
+      "text": "One\r\nTwo\rThree",
+      "content_hash": "sha256:0e103bf76de9c9b9dc7f796a282c6f7453620e2d5480aad93051de60c3b01b6e"
+    },
+    {
+      "name": "outer whitespace is trimmed",
+      "text": "\n  The inn has 27 guest rooms.\t\n",
+      "content_hash": "sha256:e19ae15f6c4f7e4fd136efdb5e220f3fb4ef4d3ded62642061ec3d8d2c757248"
+    },
+    {
+      "name": "no-break space and byte order mark are trimmed",
+      "text": "\ufeff\u00a0The inn has 27 guest rooms.",
+      "content_hash": "sha256:e19ae15f6c4f7e4fd136efdb5e220f3fb4ef4d3ded62642061ec3d8d2c757248"
+    },
+    {
+      "name": "next line (U+0085) is not trimmed",
+      "text": "The inn has 27 guest rooms.\u0085",
+      "content_hash": "sha256:b3acaa388efefb2b05930b2020406356588287b9dbded86731ad040a526ce60c"
+    },
+    {
+      "name": "NFC: e and a combining accent become one character",
+      "text": "Cafe\u0301",
+      "content_hash": "sha256:73473dcc12b763085904a5279d048c4d5b3b008c46f1f32443b99de04aa83a14"
+    },
+    {
+      "name": "text outside the Basic Multilingual Plane is hashed as UTF-8",
+      "text": "\ud83c\udfe1 The inn",
+      "content_hash": "sha256:8d5e45b17d0bb6ff163f399f2547547525c282666d714b248d58b7c643ed1f59"
+    },
+    {
+      "name": "empty text",
+      "text": "",
+      "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "verify_receipt": [
+    {
+      "name": "the quote is at its offsets",
+      "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "expected": "ok"
+    },
+    {
+      "name": "line endings do not matter",
+      "text": "The inn has 27 guest rooms on two floors.\r\nThe farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:bf1d32e0cdcc8c8fa91e0e02174d04bc54fe88f789bc315da3cef2619be849b2"
+      },
+      "expected": "ok"
+    },
+    {
+      "name": "offsets count UTF-16 code units, so an emoji is two",
+      "text": "\ud83c\udfe1 Welcome. The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 12,
+        "end": 52,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:af7cea0f6e2f7fffcbdabe847bfdad4d787d2d1a941732fc96e4499343496806"
+      },
+      "expected": "ok"
+    },
+    {
+      "name": "offsets counted in code points are wrong after an emoji",
+      "text": "\ud83c\udfe1 Welcome. The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 11,
+        "end": 51,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:af7cea0f6e2f7fffcbdabe847bfdad4d787d2d1a941732fc96e4499343496806"
+      },
+      "expected": "quote_mismatch"
+    },
+    {
+      "name": "the page changed",
+      "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bikes at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "expected": "hash_mismatch"
+    },
+    {
+      "name": "the quote was altered",
+      "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 72 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "expected": "quote_mismatch"
+    },
+    {
+      "name": "end does not fit the quote",
+      "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 41,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "expected": "malformed"
+    },
+    {
+      "name": "offsets past the end of the text",
+      "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 5000,
+        "end": 5040,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "expected": "malformed"
+    }
+  ],
+  "recheck": [
+    {
+      "name": "nothing changed",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "verified"
+    },
+    {
+      "name": "the page changed, the quote is still there",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "New this year: a spa. The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "still_stated"
+    },
+    {
+      "name": "another extractor is never verified",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "other-extract/1",
+        "truncated": false
+      },
+      "expected": "still_stated"
+    },
+    {
+      "name": "the quote is gone",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "The inn has 28 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "gone"
+    },
+    {
+      "name": "missing from part of a page is not gone",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "The inn has 28 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": true
+      },
+      "expected": "cannot_check"
+    },
+    {
+      "name": "missing in another extractor's text is not gone",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "The inn has 28 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "other-extract/1",
+        "truncated": false
+      },
+      "expected": "cannot_check"
+    },
+    {
+      "name": "a page that could not be read",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": null,
+      "expected": "cannot_check"
+    },
+    {
+      "name": "a malformed receipt",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1"
+      },
+      "page": {
+        "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "cannot_check"
+    },
+    {
+      "name": "case matters",
+      "receipt": {
+        "quote": "The inn has 27 guest rooms on two floors",
+        "start": 0,
+        "end": 40,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:2acd9f2b5b5f2703e92ac47a4e89e234d9fc2fc7d2d9916d9db5ce4d9ce6859b"
+      },
+      "page": {
+        "text": "THE INN HAS 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "gone"
+    },
+    {
+      "name": "a match that cuts a number in half does not count",
+      "receipt": {
+        "quote": "40 per night",
+        "start": 11,
+        "end": 23,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:e7d060c5ef6d94bcf353cbd1d3a31ed22e61feabc31262bea0d365f22cfd3377"
+      },
+      "page": {
+        "text": "The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. Rooms cost $140 per night. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "gone"
+    },
+    {
+      "name": "a whole number does",
+      "receipt": {
+        "quote": "140 per night",
+        "start": 304,
+        "end": 317,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:6551c9d53927f06f1c9ebd46d38a8748647aa91195a02db61d6126116603f4d9"
+      },
+      "page": {
+        "text": "Updated. The inn has 27 guest rooms on two floors. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. Rooms cost $140 per night. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "still_stated"
+    },
+    {
+      "name": "nor one cut at a separator",
+      "receipt": {
+        "quote": "140 rooms",
+        "start": 14,
+        "end": 23,
+        "url": "https://example.com/rooms",
+        "read_at": "2027-01-01T08:00:00Z",
+        "extractor": "example-extract/1",
+        "content_hash": "sha256:612097b814c48716e344facb7c47fca143cbac690bf93f40c5e9a5d3fec6e2b1"
+      },
+      "page": {
+        "text": "The hotel has 1,140 rooms. The farm has gardens, a small shop and a walking trail that starts behind the barn. Breakfast is served in the old mill every morning, and dinner is by reservation. Guests can borrow bicycles at the front desk, and the library stays open until late. The pool is open from May to September. Pets are welcome in the cottages by the lake, which have their own gardens and a covered porch. Parking is free for everyone who stays the night.",
+        "extractor": "example-extract/1",
+        "truncated": false
+      },
+      "expected": "gone"
+    }
+  ],
+  "stated": [
+    {
+      "name": "every word and number is in the quote",
+      "value": "27 guest rooms",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": true
+    },
+    {
+      "name": "a different number is not",
+      "value": "72 guest rooms",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": false
+    },
+    {
+      "name": "a missing word is not",
+      "value": "27 luxury guest rooms",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": false
+    },
+    {
+      "name": "order and case do not matter",
+      "value": "Guest Rooms: 27",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": true
+    },
+    {
+      "name": "a curly apostrophe equals a straight one",
+      "value": "chef's table",
+      "quote": "Ask for the chef\u2019s table",
+      "expected": true
+    },
+    {
+      "name": "part of a word is not the word",
+      "value": "room",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": false
+    },
+    {
+      "name": "a value with no words is never stated",
+      "value": "$",
+      "quote": "The inn has 27 guest rooms on two floors",
+      "expected": false
+    }
+  ]
+}

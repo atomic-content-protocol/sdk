@@ -26,6 +26,8 @@ new       /  24358 → 2042 tokens
 1 pages as ACOs. An agent reading every page pays 2,042 tokens instead of 24,358 (91.6% less).
 ```
 
+That compares one page with its raw HTML, which is mostly markup. It is not a typical saving: against plain Markdown or plain text the difference is much smaller, and plain text can be cheaper than an ACO. See the [benchmark](https://github.com/atomic-content-protocol/sdk/tree/main/examples/agent-tokens).
+
 Or from code: `buildSiteACOs({ pages, origin, outDir, author, enrich })` with `pagesFromDirectory(dir)` or `pagesFromSitemap(url)` from `@atomic-content-protocol/web/build`.
 
 ## 2. Serve them

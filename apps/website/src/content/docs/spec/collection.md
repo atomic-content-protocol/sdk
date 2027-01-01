@@ -18,7 +18,7 @@ Collections are useful for organizing related Containers into a cohesive library
 ```yaml
 ---
 id: "01952a3b-dddd-0000-0000-000000000001"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "collection"
 created: "2026-02-15T12:00:00Z"
 modified: "2026-02-23T14:00:00Z"
