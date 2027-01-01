@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
 ### Upgrade notes
 - `createACO` now writes `acp_version: "0.3"` instead of `"0.2"`. Nothing else in its output changes, and both versions are valid. Check any code or snapshot that expects exactly `"0.2"`.
 - Text read from a page changes, so `content_hash` and quote offsets do too: new receipts say `acp-core-extract/3`. Receipts from versions 1 and 2 can still be checked. On an unchanged page they now read as `still_stated`, not `verified`. An older SDK may answer `cannot_check` for a version 3 receipt.
