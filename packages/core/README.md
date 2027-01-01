@@ -30,6 +30,20 @@ const vault = new FilesystemAdapter("./vault");
 await vault.putACO(aco);
 ```
 
+## Check a page
+
+Start from a page's address and nothing else:
+
+```bash
+npx @atomic-content-protocol/core https://example.com/rooms
+```
+
+It follows the page's Markdown link, validates the Atomic Content Object there and rechecks each receipt against its live page, as in the [draft exchange](https://www.atomiccontentprotocol.org/spec/exchange/). No account, key or model call. Add `--json` for the full result. The exit code is 0 when the object is valid and every claim holds up, 1 when not, and 2 when the page could not be read.
+
+In code, `checkPage(url)` returns the same result. A `confirmed` fact means its quote is on the page and contains the fact's words and numbers. It does not mean the fact is true.
+
+It reads public `https` addresses only, at most 20 source pages for one object.
+
 ## Runtime support
 
 Node.js ≥ 20. The package entry point uses `node:fs`, `node:crypto` and `node:dns` (filesystem vault, content hashing, SSRF-safe URL fetching), so it is not browser-bundleable as a whole. The Zod schemas in `schema/` have no Node dependencies and can be deep-imported by browser code once subpath exports land (planned for 0.3).

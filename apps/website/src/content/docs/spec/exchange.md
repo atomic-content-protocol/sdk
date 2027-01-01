@@ -59,6 +59,8 @@ The reader then checks the receipts it wants to rely on, against the pages they 
 
 The addresses in an object come from someone else. Before you fetch one, refuse private and local network addresses, on every redirect too. Read each page once however many receipts name it.
 
+From the next release of `@atomic-content-protocol/core`, one command does these steps: `npx @atomic-content-protocol/core https://example.com/rooms`.
+
 ## Finding all of a site's objects
 
 Start from what the site already publishes: its sitemap, or [`/llms.txt`](https://llmstxt.org/). Each page leads to its object through the link.
