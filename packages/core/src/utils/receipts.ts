@@ -80,8 +80,7 @@ function tokenize(text: string): Token[] {
   return tokens;
 }
 
-/** The folded words of a text, as snapping compares them. Internal to core. */
-export const keysOf = (text: string) => tokenize(text).map((t) => t.key);
+const keysOf = (text: string) => tokenize(text).map((t) => t.key);
 
 function gramsOf(keys: readonly string[], n: number): string[] {
   const out: string[] = [];
