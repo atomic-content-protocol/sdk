@@ -19,6 +19,7 @@ export const sidebar = [
       { label: "Access Model", slug: "spec/access" },
       { label: "Implement it yourself", slug: "spec/implement" },
       { label: "Versions and changes", slug: "spec/versions" },
+      { label: "Exchange (draft)", slug: "spec/exchange" },
     ],
   },
   {
