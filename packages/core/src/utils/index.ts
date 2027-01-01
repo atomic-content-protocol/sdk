@@ -12,6 +12,7 @@ export {
   extractPageFromHtml,
   type FallbackPage,
   type FetchBodyOptions,
+  type FetchedDocument,
   type FetchedPage,
   fetchBodyForUrl,
   fetchPageForUrl,
