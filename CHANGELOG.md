@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **website:** `/check` and `POST /api/check` recheck the source quotes of a public Stacklist card, or of a pasted Atomic Content Object, against their live pages, and show the size of the source page as HTML, as plain Markdown and facts first (LAB-1898). Public card copies carry the quote without its offsets, hash or extractor, so those results are labelled "Quote found", never "Verified". A browser-only mode checks a pasted object against pasted page text with no server call. The page fetch connects only to the address it checked, on every redirect, and the answer is JSON that never contains the fetched page.
+
 ## [0.8.0] - 2027-01-01
 
 Receipts can be rechecked against the live page, and an ACO can say who stands behind a statement, when it was rechecked and what an AI engine got wrong (§3.18). Nothing changes in what the pipelines write unless `attest` is on, and extraction output is unchanged. Part of project Facts with receipts (LAB-1894, LAB-1895).

@@ -1,8 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd ../.. && npx turbo build --filter=acp-website",
+  "functions": {
+    "api/check.ts": { "maxDuration": 30 }
+  },
   "routes": [
     {
-      "src": "^/(?:[^.]*|.*\\.md)$",
+      "src": "^/(?!api/)(?:[^.]*|.*\\.md)$",
       "headers": {
         "Vary": "Accept",
         "Link": "</llms.txt>; rel=\"describedby\""
@@ -15,7 +19,7 @@
       "dest": "/index.md"
     },
     {
-      "src": "^/((?:[^/.]+/)*[^/.]+)/?$",
+      "src": "^/(?!api/)((?:[^/.]+/)*[^/.]+)/?$",
       "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
       "dest": "/$1/index.md"
     }

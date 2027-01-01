@@ -28,11 +28,19 @@ export function markdownPath(id: string): string {
   return id === "index" || id === "" ? "/index.md" : `/${id}/index.md`;
 }
 
+/** An MDX body without its import lines and component tags, which mean nothing in plain Markdown. */
+function withoutComponents(body: string): string {
+  return body
+    .replace(/^import .+ from .+;\n/gm, "")
+    .replace(/^<[A-Z]\w* \/>\n/gm, "")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 /** The Markdown version of one page: its title, its description as a summary, then the source body. */
 export function pageMarkdown(page: Page): string {
   const parts = [`# ${page.title}`];
   if (page.description) parts.push(`> ${page.description}`);
-  parts.push(page.body.trim());
+  parts.push(withoutComponents(page.body).trim());
   return `${parts.join("\n\n")}\n`;
 }
 
