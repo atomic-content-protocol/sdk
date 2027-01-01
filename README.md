@@ -19,7 +19,7 @@ The body is plain Markdown. The frontmatter records what the content is, where i
 ```markdown
 ---
 id: "01952a3b-4c8d-7e9f-a0b1-c2d3e4f56789"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-01-01T09:00:00Z"
@@ -34,6 +34,8 @@ The article text, in Markdown.
 ```
 
 Six fields are required. Everything else is optional. The full field reference is at [atomiccontentprotocol.org/spec/aco](https://atomiccontentprotocol.org/spec/aco/).
+
+To read, write or check them without these libraries, see [Implement it yourself](https://atomiccontentprotocol.org/spec/implement/): a JSON Schema, test cases and the rules. How the spec changes is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ---
 
@@ -132,7 +134,7 @@ One model call adds up to five fields. A field a model wrote carries a `provenan
 ```yaml
 ---
 id: "01952a3b..."
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-01-15T10:00:00Z"
@@ -148,7 +150,7 @@ Retrieval-Augmented Generation (RAG) combines...
 ```yaml
 ---
 id: "01952a3b..."
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-01-15T10:00:00Z"

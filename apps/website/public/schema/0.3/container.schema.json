@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.atomiccontentprotocol.org/schema/0.3/container.schema.json",
+  "title": "Container frontmatter",
+  "$comment": "Checks shape only. The rules a schema cannot express are in https://www.atomiccontentprotocol.org/spec/implement/",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "acp_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_type": {
+      "type": "string",
+      "const": "container"
+    },
+    "created": {
+      "type": "string"
+    },
+    "modified": {
+      "type": "string"
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": {}
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tags": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "token_counts": {
+      "type": "object",
+      "properties": {
+        "cl100k": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "claude": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "llama3": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "approximate": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": {}
+    },
+    "provenance": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "pipeline": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "timestamp"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "Map of field name → provenance record. Keys are ACO field names. Presence of a key signals the field was machine-generated."
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rel_type": {
+            "type": "string",
+            "pattern": "^(?:(?:references|derived-from|supersedes|supports|contradicts|part-of|related)$|x-)"
+          },
+          "target_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "pipeline": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "model",
+              "timestamp"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "rel_type",
+          "target_id"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "private",
+        "restricted"
+      ]
+    },
+    "agent_accessible": {
+      "type": "boolean"
+    },
+    "rights": {
+      "type": "string"
+    },
+    "expiration": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "final",
+        "archived"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "acp_version",
+    "object_type",
+    "created",
+    "author"
+  ],
+  "additionalProperties": {}
+}

@@ -1,26 +1,45 @@
 ---
-title: Markdown that records where it came from
-description: Atomic Content Objects are Markdown files with structured frontmatter.
+title: Facts you can check against their source
+description: Atomic Content Objects are Markdown files whose facts carry the exact quote and page they came from. An open format under Apache-2.0.
 template: splash
 hero:
-  title: Atomic Content Objects
-  tagline: Markdown files with structured frontmatter. An open spec under Apache-2.0.
+  title: Facts you can check against their source
+  tagline: Atomic Content Objects are Markdown files whose facts carry the exact quote and page they came from. An open format under Apache-2.0.
   actions:
-    - text: What they are
-      link: /getting-started/what-is-acp/
+    - text: See a real one
+      link: /getting-started/facts-with-receipts/
       icon: right-arrow
       variant: primary
-    - text: Read the spec
-      link: /spec/aco/
+    - text: Check a quote now
+      link: /check/
       variant: minimal
 ---
 
-An Atomic Content Object is one Markdown file. Its frontmatter records what the content is, where it came from, when it was made, and which fields a model wrote. Six fields are required. Everything else is optional.
+An AI summary reads the same whether it is right or wrong. A fact with a receipt can be checked: it names the page, the exact words, and when they were read.
+
+```yaml
+facts:
+  - type: "reservations"
+    value: "four top level domain name reservations"
+    receipt:
+      quote: "IANA has agreed to the four top level domain name reservations specified in this document"
+      url: "https://www.rfc-editor.org/rfc/rfc2606.html"
+      read_at: "2027-01-01T18:38:36Z"
+      # and the offsets and hash that let code check it
+```
+
+Change "four" to "five" and [the checker](/check/) says the quote does not back it. No model is involved.
+
+A receipt proves the page said it, not that the page is right.
+
+## The rest of the file
+
+An Atomic Content Object is one Markdown file. Its frontmatter records what the content is, where it came from, when it was made, and which fields a model wrote. Six fields are required. Everything else is optional, including receipts.
 
 ```yaml
 ---
 id: "550e8400-e29b-41d4-a716-446655440000"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "aco"
 source_type: "link"
 created: "2026-04-10T12:00:00Z"
@@ -32,14 +51,17 @@ title: "My first Atomic Content Object"
 The content, in plain Markdown.
 ```
 
-## Why Stacklist uses them
+## Use it without us
+
+The format is open. There is a [JSON Schema, 66 test cases and a step-by-step guide](/spec/implement/) for writing your own reader or checker in any language, and [public rules](/spec/versions/) for how the spec changes.
+
+## Who uses it
 
 Stacklist stores its cards as Atomic Content Objects. We are building on them so that every fact and summary sentence Stacklist writes carries the passage it came from, which anyone can recheck against the original page.
 
 ## Read next
 
 - [What are Atomic Content Objects?](/getting-started/what-is-acp/)
+- [Facts with receipts](/getting-started/facts-with-receipts/)
 - [Quick Start](/getting-started/quickstart/)
 - [Field reference](/spec/aco/)
-- [Enrichment and provenance](/spec/enrichment/)
-- [Examples](/examples/aco-examples/)

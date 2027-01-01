@@ -48,6 +48,17 @@ describe("migrate", () => {
 
   // ---- Unsupported version paths -------------------------------------------
 
+  it("moves 0.2 to 0.3 by changing only acp_version, without touching the input", () => {
+    const frontmatter = { id: "x", acp_version: "0.2", facts: [{ type: "price" }], custom: 1 };
+    expect(migrate(frontmatter, "0.2", "0.3")).toEqual({ ...frontmatter, acp_version: "0.3" });
+    expect(frontmatter.acp_version).toBe("0.2");
+  });
+
+  it("returns an equal copy for 0.3 → 0.3", () => {
+    const frontmatter = { id: "x", acp_version: "0.3" };
+    expect(migrate(frontmatter, "0.3", "0.3")).toEqual(frontmatter);
+  });
+
   it("throws MigrationError for '0.1' → '0.2' (no migration registered)", () => {
     expect(() => migrate({}, "0.1", "0.2")).toThrow(MigrationError);
   });

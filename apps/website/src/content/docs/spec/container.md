@@ -14,7 +14,7 @@ In Stacklist, a Container maps to a "Stack" — a curated collection of knowledg
 ```yaml
 ---
 id: "01952a3b-cccc-0000-0000-000000000001"
-acp_version: "0.2"
+acp_version: "0.3"
 object_type: "container"
 created: "2026-02-20T08:00:00Z"
 modified: "2026-02-23T14:00:00Z"

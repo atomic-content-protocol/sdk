@@ -35,7 +35,7 @@ describe("createACO — uploaded_image", () => {
       author: AUTHOR,
     });
     expect(aco.frontmatter["id"]).toBeTruthy();
-    expect(aco.frontmatter["acp_version"]).toBe("0.2");
+    expect(aco.frontmatter["acp_version"]).toBe("0.3");
     expect(aco.frontmatter["object_type"]).toBe("aco");
     expect(aco.frontmatter["source_type"]).toBe("uploaded_image");
     expect(aco.frontmatter["author"]).toEqual(AUTHOR);

@@ -4,6 +4,7 @@ export const sidebar = [
     label: "Getting Started",
     items: [
       { label: "What are Atomic Content Objects?", slug: "getting-started/what-is-acp" },
+      { label: "Facts with receipts", slug: "getting-started/facts-with-receipts" },
       { label: "Quick Start", slug: "getting-started/quickstart" },
     ],
   },
@@ -16,6 +17,8 @@ export const sidebar = [
       { label: "Enrichment & Provenance", slug: "spec/enrichment" },
       { label: "Relationships", slug: "spec/relationships" },
       { label: "Access Model", slug: "spec/access" },
+      { label: "Implement it yourself", slug: "spec/implement" },
+      { label: "Versions and changes", slug: "spec/versions" },
     ],
   },
   {

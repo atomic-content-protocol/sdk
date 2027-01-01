@@ -16,7 +16,8 @@
       "packages/**/*.json",
       "!**/dist",
       "!**/.astro",
-      "!package-lock.json"
+      "!package-lock.json",
+      "!apps/website/public/schema"
     ]
   },
   "formatter": {

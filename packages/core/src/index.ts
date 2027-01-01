@@ -50,6 +50,7 @@ import { computeContentHash } from "./utils/hash.js";
 import { generateId } from "./utils/id.js";
 import { MIN_BODY_LENGTH_FOR_ENRICHMENT, SOURCE_TYPE_MODALITY } from "./utils/source-type.js";
 import { computeTokenCounts } from "./utils/token-count.js";
+import { SPEC_VERSION } from "./utils/version.js";
 
 // ---------------------------------------------------------------------------
 // createACO
@@ -109,7 +110,7 @@ export interface CreateACOParams {
  *
  * Generated fields (always set, not overridable via `params.frontmatter`):
  *   - `id`            — UUID v7
- *   - `acp_version`   — "0.2"
+ *   - `acp_version`   — `SPEC_VERSION`
  *   - `object_type`   — "aco"
  *   - `created`       — current UTC timestamp (ISO 8601)
  *   - `content_hash`  — SHA-256 of the normalised body
@@ -189,7 +190,7 @@ export async function createACO(params: CreateACOParams): Promise<ACO> {
 
   const generatedFields: Record<string, unknown> = {
     id: generateId(),
-    acp_version: "0.2",
+    acp_version: SPEC_VERSION,
     object_type: "aco",
     source_type: resolvedSourceType,
     created: now,
