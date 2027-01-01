@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **core:** `recheckReceipt(receipt)`, `recheckReceipts(receipts)` and `recheckAgainstText(receipt, { text, extractor })` answer whether a receipt's quote is still on the page, with no model call (§3.17, LAB-1894). The result is `verified`, `still_stated` (with the quote's offsets in the text read now), `gone`, or `cannot_check` with a reason (`malformed`, `fetch_failed`, `blocked_or_thin`, `truncated`, `extractor_changed`). The quote is matched exactly, and a match that cuts a number in half does not count ("40 per night" is not stated by "$140 per night", nor "140 rooms" by "1,140 rooms"). Text from another extractor is never `verified`, and never `gone`. A quote missing from a page read only in part is `cannot_check` (`truncated`), not `gone`. Each distinct URL is read once; `fetchPage` replaces the default `fetchPageForUrl`. Known limit: core recognises a block page only when it is under the too-thin gate (`isExtractionTooThin`), so a quote missing from a longer block or error page reads as `gone`. Also exported: `RECHECK_STATUSES` and `RecheckStatusSchema`.
+- **core:** `FetchedPage.truncated` is `true` when part of the page was left out of `text`, by `maxChars` or because its HTML was too long to read whole. It is absent otherwise; extraction output is unchanged.
+
 ## [0.7.1] - 2026-12-26
 
 YouTube video pages extract to the video's title, channel and description instead of the site footer that every video shared (customer report, 25 Dec). `EXTRACTOR_VERSION` moves to `acp-core-extract/2`.

@@ -492,6 +492,7 @@ The fields:
 - An entry never has an empty `receipts` list. A consumer that reports how many sentences are backed counts the sentences in `summary`, not the entries, and ignores an entry whose `text` is no longer at its offsets.
 - If a human edits the summary, its `receipts.summary` entries SHOULD be removed along with its `provenance` entry (§3.13). Validators report entries whose `text` is no longer at their offsets as a warning.
 - Receipts supplied by a third party are not trusted until checked against the source text.
+- A receipt MAY be rechecked against the live page, with one of four results: `verified` (same extractor, same source text, quote at its offsets), `still_stated` (the text or the extractor changed, and the exact quote is still on the page), `gone` (the page was read in full with the same extractor and the quote is not in its text) or `cannot_check` (the page could not be read or judged, or the quote was not found and the page was read only in part or the extractor changed). `cannot_check` MUST NOT be reported as a pass or as `gone`. A block or error page long enough to look like a real page can read as `gone`, so `gone` means the quote was not in the text read, not that the statement is false.
 
 ---
 

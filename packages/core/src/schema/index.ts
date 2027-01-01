@@ -49,3 +49,6 @@ export {
   ReceiptsSchema,
   SummarySentenceReceiptsSchema,
 } from "./receipt.schema.js";
+export type { RecheckStatus } from "./recheck.schema.js";
+// Live recheck of a receipt
+export { RECHECK_STATUSES, RecheckStatusSchema } from "./recheck.schema.js";
