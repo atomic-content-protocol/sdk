@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-02
+
 ### Upgrade notes
 - **web:** enriching a new or changed page now takes up to 4 model calls instead of 1, and adds roughly 1,000 to 1,800 tokens of receipts to its object. Unchanged pages still take none. A host that builds from a fresh checkout enriches every page on every deploy.
 
