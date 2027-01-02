@@ -13,8 +13,29 @@ export const MAX_QUOTES = 60;
 /** Largest JSON the checker reads, in characters. */
 export const MAX_INPUT_CHARS = 256_000;
 
+/** Why an address gave nothing to check. `unreadable`: the page, or the object it links to, could not be read. */
+export type NothingToCheck = "no_object" | "not_an_object" | "invalid_object" | "no_quotes" | "unreadable";
+
+/** What the endpoint answers, beside `error`, when an address gave nothing to check. */
+export interface Problem {
+  reason?: NothingToCheck;
+  page?: string;
+  /** Where the page's link leads. */
+  object?: string;
+  /** What makes the object invalid. */
+  details?: string[];
+  /** How to publish an object. */
+  help?: string;
+}
+
 /** A problem with what the person gave us. Its message is written for them and is safe to show. */
-export class InputError extends Error {}
+export class InputError extends Error {
+  readonly problem: Problem;
+  constructor(message: string, problem: Problem = {}) {
+    super(message);
+    this.problem = problem;
+  }
+}
 
 /**
  * One quote to check. `receipt`: the input carries a full receipt (§3.17). `quote`: it carries only
@@ -202,6 +223,14 @@ export interface CheckResponse {
   title?: string;
   /** The public card that was read, when the input was a card link. */
   card_url?: string;
+  /** For an address: the page read, the object it links to, and the host that served that object: whose word it is. */
+  page?: string;
+  object?: string;
+  speaker?: string;
+  /** The page the object says it is about. */
+  source_url?: string;
+  /** For an address: what the publisher should fix. The object is still valid. */
+  warnings?: string[];
   claims: CheckedClaim[];
   unbacked: string[];
   pages: { read: number; total: number };

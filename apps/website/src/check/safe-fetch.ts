@@ -7,7 +7,7 @@ import { request as httpsRequest } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { pipeline, type Readable } from "node:stream";
 import { createBrotliDecompress, createGunzip } from "node:zlib";
-import { CORE_VERSION, isBlockedAddress } from "@atomic-content-protocol/core";
+import { CORE_VERSION, type FetchedDocument, isBlockedAddress } from "@atomic-content-protocol/core";
 
 export const MAX_PAGE_BYTES = 2_000_000;
 export const PAGE_TIMEOUT_MS = 10_000;
@@ -18,7 +18,7 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const MESSAGES = {
   not_https: "Only https pages can be checked.",
   // One message for a private address and a failed lookup, so the answer says nothing about internal names.
-  address: "The page's address could not be used.",
+  address: "The page's address could not be used. Check that it is correct.",
   redirects: "The page redirected too many times.",
   too_large: "The page is too large to check here.",
   timeout: "The page took too long to answer.",
@@ -107,7 +107,7 @@ async function readCapped(res: IncomingMessage): Promise<string> {
 }
 
 /** Read one https URL as text, following at most 3 redirects, each checked like the first. */
-export async function safeFetch(raw: string, options: SafeFetchOptions = {}): Promise<{ text: string; url: string }> {
+export async function safeFetch(raw: string, options: SafeFetchOptions = {}): Promise<FetchedDocument> {
   const request = options.request ?? httpsRequest;
   const lookup = checkedLookup(options.resolve ?? systemResolve);
   const types = options.types ?? PAGE_TYPES;
@@ -140,7 +140,8 @@ export async function safeFetch(raw: string, options: SafeFetchOptions = {}): Pr
         const type = (res.headers["content-type"] ?? "").toLowerCase();
         if (type && !types.some((t) => type.startsWith(t))) throw new PageError("type");
         if (Number(res.headers["content-length"]) > MAX_PAGE_BYTES) throw new PageError("too_large");
-        return { text: await readCapped(res), url: url.href };
+        const link = [res.headers["link"] ?? []].flat().join(", ") || null;
+        return { text: await readCapped(res), url: url.href, contentType: type, link };
       } finally {
         res.on("error", () => undefined).destroy();
       }

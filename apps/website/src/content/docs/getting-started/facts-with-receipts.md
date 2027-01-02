@@ -37,9 +37,9 @@ To check it, copy it into the [checker](/check/) as an Atomic Content Object. We
 
 | What we sent | Result |
 |---|---|
-| The fact as above | **Verified.** The page text is unchanged and the quote is where the receipt says. |
-| `value` changed to "five top level domain name reservations" | **Not backed.** The quote is on the page, but it does not say five. |
-| `quote` changed to say "five" | **Not found on the page now.** |
+| The fact as above | **Found on the source page.** The page is read in a newer way than when the receipt was made, and the exact quote is still there. |
+| `value` changed to "five top level domain name reservations" | **The quote does not say this.** The quote is on the page, but it does not say five. |
+| `quote` changed to say "five" | **Could not check.** The altered quote is not on the page. The receipt is from an older version of our page reader, so the checker does not go as far as saying the quote is gone. |
 
 ## What a receipt proves, and what it does not
 

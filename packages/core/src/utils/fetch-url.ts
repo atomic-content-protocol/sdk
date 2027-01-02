@@ -499,13 +499,15 @@ function* tagsNamed(html: string, name: string): Generator<string> {
   const lower = html.toLowerCase();
   const needle = `<${name}`;
   let pos = 0;
+  let gt = -1;
   for (;;) {
     const start = lower.indexOf(needle, pos);
     if (start === -1) return;
     pos = start + needle.length;
     const after = lower.charCodeAt(pos);
     if (!(after === 62 || after === 32 || after === 47 || after === 9 || after === 10 || after === 13)) continue;
-    const gt = lower.indexOf(">", pos);
+    // Searched again only once passed: openers that share one far ">" would each rescan up to it.
+    if (gt < pos) gt = lower.indexOf(">", pos);
     if (gt === -1) return;
     if (gt - start > MAX_TAG_LENGTH) continue; // absurdly long "tag": skip it
     yield html.slice(pos, gt);
