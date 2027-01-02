@@ -101,8 +101,11 @@ export async function handleWithACP(request: Request, options: ACPOptions): Prom
 
   // 1. An explicit .md URL.
   if (acoPath && url.pathname.endsWith(".md")) {
-    const found = await fetchACO(url, request);
-    const response = isACO(found) ? asACO(found, url) : new Response("Not found", { status: 404 });
+    // HEAD reads the object too: its canonical link and length come from the text, and must match GET's.
+    const head = request.method === "HEAD";
+    const found = await fetchACO(url, head ? new Request(request, { method: "GET" }) : request);
+    const linked = isACO(found) ? await asLinkedACO(found, url) : new Response("Not found", { status: 404 });
+    const response = head ? new Response(null, linked) : linked;
     report({
       response,
       served_format: response.ok ? "aco" : "other",
@@ -157,10 +160,28 @@ function wantsACO(agent: Agent, serveTo: "ai" | "ai_user" | "none") {
   return isAI(agent);
 }
 
+/**
+ * The ACO at its own `.md` address, whose canonical link is the page. `/about.md` is the object of both
+ * `/about` and `/about/`, so the path comes from the object's `source_url` when it names one of the two.
+ * The host stays the one that was asked, so a preview links to itself.
+ */
+async function asLinkedACO(aco: Response, url: URL): Promise<Response> {
+  const bytes = await aco.arrayBuffer();
+  const text = new TextDecoder().decode(bytes);
+  const frontmatter = text.slice(0, Math.max(0, text.indexOf("\n---", 3)));
+  const source = /^source_url:\s*["']?([^\s"']+)["']?\s*$/m.exec(frontmatter)?.[1];
+  const path = source && URL.canParse(source) ? new URL(source).pathname : null;
+  const page = path && acoPathFor(path) === url.pathname ? new URL(path, url.origin) : url;
+  const response = asACO(new Response(bytes, { status: aco.status, headers: aco.headers }), page);
+  // Known exactly here, and what `toEvent` reports as bytes served.
+  response.headers.set("content-length", String(bytes.byteLength));
+  return response;
+}
+
 /** The ACO response: Markdown type, the page as canonical, and caches keyed on who asked. */
 function asACO(aco: Response, pageUrl: URL): Response {
   if (!aco.ok) return aco;
-  const headers = new Headers(aco.headers);
+  const headers = decodedHeaders(aco);
   headers.set("content-type", ACO_MEDIA_TYPE);
   const canonical = new URL(pageUrl);
   canonical.pathname = canonical.pathname.replace(/\.md$/, "").replace(/\/index$/, "/") || "/";
@@ -168,6 +189,20 @@ function asACO(aco: Response, pageUrl: URL): Response {
   headers.set("vary", mergeVary(headers.get("vary"), ["Accept", "User-Agent"]));
   headers.set("x-acp", "aco");
   return new Response(aco.body, { status: aco.status, headers });
+}
+
+/**
+ * Headers for a body `fetch` has already decompressed: the origin's encoding and compressed length no
+ * longer describe it, and a strong ETag named the compressed bytes, so it becomes a weak one.
+ */
+function decodedHeaders(response: Response): Headers {
+  const headers = new Headers(response.headers);
+  if (!headers.has("content-encoding")) return headers;
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  const etag = headers.get("etag");
+  if (etag && !etag.startsWith("W/")) headers.set("etag", `W/${etag}`);
+  return headers;
 }
 
 function advertise(page: Response, acoPath: string): Response {

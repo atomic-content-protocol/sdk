@@ -9,6 +9,8 @@ This is a proposal, not part of spec 0.3. It can change or be dropped. Objection
 
 The rest of the spec says what an object looks like. This page says how two parties who have never met exchange one: a **publisher** with a website, and a **reader**, usually an agent, that starts with nothing but a page's address.
 
+For steps on WordPress, Webflow, Squarespace and others, see [Publish on your own site](/getting-started/publish/).
+
 It uses only what HTTP already has. There is no account, key or registry, and no new file to host.
 
 ## The exchange
@@ -59,7 +61,7 @@ The reader then checks the receipts it wants to rely on, against the pages they 
 
 The addresses in an object come from someone else. Before you fetch one, refuse private and local network addresses, on every redirect too. Read each page once however many receipts name it.
 
-From the next release of `@atomic-content-protocol/core`, one command does these steps: `npx @atomic-content-protocol/core https://example.com/rooms`.
+One command does these steps: `npx @atomic-content-protocol/core https://example.com/rooms`. [The checker](/check/) does them in a browser.
 
 ## Finding all of a site's objects
 

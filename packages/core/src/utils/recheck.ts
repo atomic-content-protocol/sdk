@@ -93,13 +93,14 @@ function findQuote(quote: string, text: string, oldStart: number): { start: numb
 /**
  * `findQuote` for a quote whose text had a space at every tag (`SPACED_EXTRACTOR`): any of its
  * spaces may be missing now, except one between two numbers, which the extractor always keeps.
+ * A run of spaces is one optional space: one per space would backtrack exponentially on a hostile quote.
  */
 function findSpacedQuote(quote: string, text: string): { start: number; end: number } | undefined {
   const pattern = quote
     .replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
-    .replace(/ /g, (_space, at: number, escaped: string) =>
+    .replace(/ +/g, (run, at: number, escaped: string) =>
       /\p{Nd}(?:\\?[.,])?$/u.test(escaped.slice(Math.max(0, at - 4), at)) &&
-      /^\p{Nd}/u.test(escaped.slice(at + 1, at + 3))
+      /^\p{Nd}/u.test(escaped.slice(at + run.length, at + run.length + 2))
         ? " "
         : " ?"
     );

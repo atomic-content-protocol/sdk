@@ -52,7 +52,7 @@ function site({ link = LINK, html = "<h1>Rooms</h1>", md = "", canonical, source
       return { url, text: source, fetchedWith: "fetch" };
     },
   };
-  return { asked, check: (url = PAGE) => checkPage(url, options) };
+  return { asked, options, check: (url = PAGE) => checkPage(url, options) };
 }
 
 async function checked(s: Site) {
@@ -170,6 +170,32 @@ describe("an object written to cause harm", () => {
     const result = await check();
     expect(asked).toHaveLength(2 + MAX_SOURCE_PAGES);
     expect(passed(result)).toBe(false);
+  });
+
+  it("cannot hold the reader with unclosed link tags", async () => {
+    const started = performance.now();
+    expect(await site({ link: null, html: `${"<link ".repeat(330_000)}>` }).check()).toMatchObject({
+      status: "no_link",
+    });
+    expect(performance.now() - started).toBeLessThan(1500);
+  });
+
+  it("meets lower limits when the caller sets them, and never higher ones", async () => {
+    const facts = Array.from({ length: 4 }, (_, i) => fact("27 guest rooms", receipt(undefined, `${PAGE}/f${i}`)));
+    const { asked, options } = site({ md: await object({ facts }) });
+    const check = await checkPage(PAGE, { ...options, maxSourcePages: 2 });
+    expect(asked).toHaveLength(2 + 2);
+    expect(check.status === "checked" && check.claims.map((claim) => claim.verdict)).toEqual([
+      "confirmed",
+      "confirmed",
+      "cannot_check",
+      "cannot_check",
+    ]);
+    await expect(checkPage(PAGE, { ...options, maxReceipts: 3 })).rejects.toThrow("the limit is 3");
+    const entry = { start: 0, end: 3, text: "Inn", receipts: [receipt()] };
+    const many = { summary: Array.from({ length: MAX_RECEIPTS + 1 }, () => entry) };
+    const big = site({ md: await object({ summary: "Inn", receipts: many }) });
+    await expect(checkPage(PAGE, { ...big.options, maxReceipts: 1000 })).rejects.toThrow(`limit is ${MAX_RECEIPTS}`);
   });
 
   it("cannot ask for endless receipts", async () => {

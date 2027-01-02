@@ -8,7 +8,11 @@
  *
  * Kept up to date cheaply: a page whose text didn't change keeps its ACO and
  * enrichment untouched; a changed page keeps its `id` and `created`, gets a new
- * `modified`, and is enriched again. The manifest at `/.well-known/acp.json`
+ * `modified`, and is enriched again.
+ *
+ * Enrichment writes facts and a summary whose every statement carries a receipt
+ * (§3.17): a quote from the page text, extracted by core exactly as its checker
+ * extracts the live page, and naming the public address. The manifest at `/.well-known/acp.json`
  * records what every page costs an agent to read as HTML and as ACO.
  */
 
@@ -23,6 +27,7 @@ import {
   createACO,
   extractPageFromHtml,
   isExtractionTooThin,
+  migrate,
   parseACO,
   serializeACO,
 } from "@atomic-content-protocol/core";
@@ -58,8 +63,13 @@ export interface BuildOptions {
   outDir: string;
   /** ACP §3.4: who these objects belong to. Usually the business. */
   author: { id: string; name: string };
-  /** Enrich new and changed pages (summary, tags, key entities). Off when no key is given. */
+  /** Enrich new and changed pages (facts and summary with receipts, tags, key entities). Off when no key is given. */
   enrich?: EnrichConfig | false;
+  /**
+   * Also enrich unchanged pages that were never read for facts, such as those built before
+   * receipts existed. Default false: an unchanged page costs nothing unless you ask.
+   */
+  backfill?: boolean;
   /** Also write `/llms.txt` listing the ACOs, unless the site already has one. Default true. */
   llmsTxt?: boolean;
   log?: (line: string) => void;
@@ -76,6 +86,12 @@ export interface PageEntry {
   source_hash: string;
   /** What reading this page costs an agent, in tokens (cl100k when tiktoken is installed). */
   tokens: { html: number; aco: number };
+  /**
+   * How many facts and summary sentences carry receipts. 0 means the page was read and none could
+   * be backed by a quote; absent means it was never fully read for them, so `backfill` will.
+   */
+  receipts?: number;
+  /** What happened to the page's object: an unchanged page that `backfill` rewrote is "changed". */
   status: "new" | "changed" | "unchanged";
 }
 
@@ -96,10 +112,11 @@ export async function buildSiteACOs(options: BuildOptions): Promise<Manifest> {
   const log = options.log ?? (() => {});
   const origin = options.origin.replace(/\/+$/, "");
   const previous = await readManifest(options.outDir);
-  const enricher = options.enrich ? await makeEnricher(options.enrich) : null;
+  const enricher = options.enrich ? await makeEnricher(options.enrich, log) : null;
 
   const pages: PageEntry[] = [];
   const skipped: Manifest["skipped"] = [];
+  let withoutReceipts = 0;
 
   for await (const page of options.pages) {
     const acoPath = acoPathFor(page.path);
@@ -125,10 +142,24 @@ export async function buildSiteACOs(options: BuildOptions): Promise<Manifest> {
     let status: PageEntry["status"] = "new";
     const existing = before ? await readFile(file, "utf8").then(parseACO, () => null) : null;
     let aco: ACO;
+    let receipts: number | undefined;
 
     if (existing && before?.source_hash === sourceHash) {
       aco = { frontmatter: existing.frontmatter, body: existing.body };
       status = "unchanged";
+      receipts = before.receipts;
+      if (enricher && receipts === undefined) {
+        if (options.backfill) {
+          const enriched = await enricher(aco, { path: page.path, url, text: extracted.text });
+          receipts = enriched.receipts;
+          if (enriched.written) {
+            const now = { ...enriched.frontmatter, modified: new Date().toISOString() };
+            // Receipts came with spec 0.3.
+            aco.frontmatter = existing.frontmatter.acp_version === "0.2" ? migrate(now, "0.2", "0.3") : now;
+            status = "changed";
+          }
+        } else withoutReceipts++;
+      }
     } else {
       aco = await createACO({
         title: extracted.title,
@@ -150,11 +181,9 @@ export async function buildSiteACOs(options: BuildOptions): Promise<Manifest> {
         aco.frontmatter.id = urlId(url);
       }
       if (enricher) {
-        try {
-          aco = await enricher.enrichOne(aco, { tool: TOOL });
-        } catch (error) {
-          log(`enrichment failed for ${page.path}: ${(error as Error).message}`);
-        }
+        const enriched = await enricher(aco, { path: page.path, url, text: extracted.text });
+        aco.frontmatter = enriched.frontmatter;
+        receipts = enriched.receipts;
       }
     }
 
@@ -172,10 +201,16 @@ export async function buildSiteACOs(options: BuildOptions): Promise<Manifest> {
       content_hash: contentHash,
       source_hash: sourceHash,
       tokens: { html: htmlTokens, aco: acoTokens },
+      ...(receipts !== undefined ? { receipts } : {}),
       status,
     });
     log(`${status.padEnd(9)} ${page.path}  ${htmlTokens} → ${acoTokens} tokens`);
   }
+
+  if (withoutReceipts)
+    log(
+      `${withoutReceipts} unchanged pages were never read for facts. Build once with --backfill to add them (up to ${MAX_MODEL_CALLS} model calls a page).`
+    );
 
   // ACOs this tool wrote last time for pages that are gone (or no longer qualify) are
   // removed, so an agent can't keep reading a page the site took down.
@@ -245,6 +280,7 @@ function insideOutDir(outDir: string, acoPath: string): string | null {
 interface Previous {
   id: string;
   source_hash?: string;
+  receipts?: number;
   created?: string;
 }
 
@@ -260,6 +296,7 @@ async function readManifest(outDir: string): Promise<Map<string, Previous>> {
       map.set(page.path, {
         id: page.id,
         source_hash: page.source_hash,
+        receipts: page.receipts,
         created: typeof created === "string" ? created : undefined,
       });
     }
@@ -269,15 +306,73 @@ async function readManifest(outDir: string): Promise<Map<string, Previous>> {
   }
 }
 
-async function makeEnricher(config: EnrichConfig) {
+/** One for the facts, two for the summary (pick passages, write), one for tags, entities, classification and language. */
+const MAX_MODEL_CALLS = 4;
+
+interface Enriched {
+  frontmatter: Record<string, unknown>;
+  /** See `PageEntry.receipts`. */
+  receipts?: number;
+  /** Whether any step wrote something. */
+  written: boolean;
+}
+
+async function makeEnricher(config: EnrichConfig, log: (line: string) => void) {
   if (!config.anthropicApiKey && !config.openaiApiKey) return null;
-  const { BatchEnricher, ProviderRouter, UnifiedPipeline } = await import("@atomic-content-protocol/enrichment");
+  const { FactsPipeline, GroundedSummaryPipeline, isGroundedSummary, ProviderRouter, UnifiedPipeline } = await import(
+    "@atomic-content-protocol/enrichment"
+  );
   const router = ProviderRouter.fromConfig({
     quality: config.quality ?? "fast",
     ...(config.anthropicApiKey ? { anthropic: { apiKey: config.anthropicApiKey } } : {}),
     ...(config.openaiApiKey ? { openai: { apiKey: config.openaiApiKey } } : {}),
   });
-  return new BatchEnricher(router, [new UnifiedPipeline()]);
+  // Unified last: it keeps a summary that has receipts, and writes an ordinary one when none could be backed.
+  const pipelines = [new FactsPipeline(), new GroundedSummaryPipeline(), new UnifiedPipeline()];
+
+  return async (aco: ACO, page: { path: string; url: string; text: string }): Promise<Enriched> => {
+    const original = aco.frontmatter;
+    const provenance = original.provenance as Record<string, unknown> | undefined;
+    // Backfill replaces a summary a model wrote without receipts, never one a person wrote.
+    const replaceSummary =
+      Boolean(original.summary && provenance?.summary) &&
+      !isGroundedSummary({ frontmatter: original, body: page.text });
+
+    // The pipelines make receipts for a page `createACO` fetched, read at `created`. This build read
+    // the page itself, just now, so it says so for the run and puts the object's own values back after.
+    const start: ACO = {
+      frontmatter: {
+        ...original,
+        ...(replaceSummary ? { summary: "" } : {}),
+        source_url: new URL(page.url).href,
+        created: new Date().toISOString(),
+        fetch_status: { ok: true },
+      },
+      body: page.text,
+    };
+    let current = start;
+    let complete = true;
+    for (const pipeline of pipelines) {
+      // Each on its own, so one failed call does not throw away what the others were paid for.
+      try {
+        current = (await pipeline.enrich(current, router, { tool: TOOL })).aco;
+      } catch (error) {
+        complete = false;
+        log(`enrichment failed for ${page.path} (${pipeline.name}): ${(error as Error).message}`);
+      }
+    }
+
+    const { fetch_status: _run, ...frontmatter } = current.frontmatter;
+    frontmatter.source_url = original.source_url;
+    frontmatter.created = original.created;
+    if (replaceSummary && !frontmatter.summary) frontmatter.summary = original.summary;
+    const { facts, receipts } = frontmatter as { facts?: unknown[]; receipts?: { summary?: unknown[] } };
+    return {
+      frontmatter,
+      ...(complete ? { receipts: (facts?.length ?? 0) + (receipts?.summary?.length ?? 0) } : {}),
+      written: current !== start,
+    };
+  };
 }
 
 /** In every llms.txt this package writes, whatever its version, so it knows which ones are its own. */

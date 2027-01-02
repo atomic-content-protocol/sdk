@@ -6,6 +6,7 @@ export const sidebar = [
       { label: "What are Atomic Content Objects?", slug: "getting-started/what-is-acp" },
       { label: "Facts with receipts", slug: "getting-started/facts-with-receipts" },
       { label: "Quick Start", slug: "getting-started/quickstart" },
+      { label: "Publish on your own site", slug: "getting-started/publish" },
     ],
   },
   {
@@ -28,6 +29,6 @@ export const sidebar = [
   },
   {
     label: "Tools",
-    items: [{ label: "Check the quotes", slug: "check" }],
+    items: [{ label: "Check a web page", slug: "check" }],
   },
 ];

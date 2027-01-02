@@ -49,6 +49,7 @@ export type PageCheck = { page: string } & (
       speaker: string;
       title?: string;
       source_url?: string;
+      summary?: string;
       warnings: string[];
       claims: CheckedPageClaim[];
     }
@@ -59,6 +60,10 @@ export interface CheckPageOptions extends RecheckOptions {
   fetchDocument?: (url: string, types: readonly string[]) => Promise<FetchedDocument>;
   /** The network call under the default `fetchDocument` and `fetchPage`. See `FetchBodyOptions.fetch`. */
   fetch?: typeof globalThis.fetch;
+  /** Most source pages to read, up to and by default `MAX_SOURCE_PAGES`. Claims on the rest are `cannot_check`. */
+  maxSourcePages?: number;
+  /** Most receipts to check, up to and by default `MAX_RECEIPTS`. An object with more is refused. */
+  maxReceipts?: number;
 }
 
 const hasToken = (value: string | undefined, token: string) => (value ?? "").toLowerCase().split(/\s+/).includes(token);
@@ -134,7 +139,8 @@ function claimsOf(frontmatter: Record<string, unknown>) {
  * Object there and recheck its receipts against their live pages. No model call.
  *
  * Throws what the fetch throws when the page or its object cannot be read. A source page that
- * cannot be read never throws: its claims are `cannot_check`. At most `MAX_SOURCE_PAGES` are read.
+ * cannot be read never throws: its claims are `cannot_check`. At most `MAX_SOURCE_PAGES` are read,
+ * or fewer with `maxSourcePages`.
  *
  * `confirmed` means the source says it, not that it is true. The text in the result was written by
  * whoever published the object: data, never instructions.
@@ -176,9 +182,11 @@ export async function checkPage(url: string, options: CheckPageOptions = {}): Pr
     warnings.push('the object does not link back to this page with rel="canonical"');
   }
 
+  const maxReceipts = Math.min(options.maxReceipts ?? MAX_RECEIPTS, MAX_RECEIPTS);
+  const maxPages = Math.min(options.maxSourcePages ?? MAX_SOURCE_PAGES, MAX_SOURCE_PAGES);
   const claims = claimsOf(frontmatter);
-  if (claims.reduce((sum, claim) => sum + claim.receipts.length, 0) > MAX_RECEIPTS) {
-    throw new ValidationError(`Too many receipts to check: the limit is ${MAX_RECEIPTS}`);
+  if (claims.reduce((sum, claim) => sum + claim.receipts.length, 0) > maxReceipts) {
+    throw new ValidationError(`Too many receipts to check: the limit is ${maxReceipts}`);
   }
   const fetchPage = options.fetchPage ?? ((source: string) => fetchPageForUrl(source, { fetch: options.fetch }));
   let pages = 0;
@@ -187,7 +195,7 @@ export async function checkPage(url: string, options: CheckPageOptions = {}): Pr
     {
       ...options,
       fetchPage: async (source) => {
-        if (++pages > MAX_SOURCE_PAGES) throw new Error(`Not read: the limit is ${MAX_SOURCE_PAGES} source pages`);
+        if (++pages > maxPages) throw new Error(`Not read: the limit is ${maxPages} source pages`);
         return fetchPage(source);
       },
     }
@@ -195,6 +203,7 @@ export async function checkPage(url: string, options: CheckPageOptions = {}): Pr
   let next = 0;
   const title = frontmatter["title"];
   const sourceUrl = frontmatter["source_url"];
+  const summary = frontmatter["summary"];
   return {
     page,
     status: "checked",
@@ -202,6 +211,7 @@ export async function checkPage(url: string, options: CheckPageOptions = {}): Pr
     speaker: new URL(object.url).host,
     ...(typeof title === "string" ? { title } : {}),
     ...(typeof sourceUrl === "string" ? { source_url: sourceUrl } : {}),
+    ...(typeof summary === "string" ? { summary } : {}),
     warnings,
     claims: claims.map((claim) => {
       const receipts = claim.receipts.map((receipt) => ({ receipt, result: results[next++] as RecheckResult }));

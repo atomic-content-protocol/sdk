@@ -5,16 +5,16 @@
 <div class="acp-check not-content">
   <form id="check-form">
     <fieldset>
-      <legend>What do you have?</legend>
-      <label><input type="radio" name="mode" value="card" checked /> A Stacklist card link</label>
+      <legend>What do you want to check?</legend>
+      <label><input type="radio" name="mode" value="page" checked /> A web page address</label>
       <label><input type="radio" name="mode" value="json" /> An Atomic Content Object as JSON</label>
       <label><input type="radio" name="mode" value="browser" /> Both the object and the page text (nothing leaves your browser)</label>
     </fieldset>
 
-    <div data-modes="card">
-      <label for="check-url">Card link</label>
-      <input id="check-url" name="url" type="url" required maxlength="2000" autocomplete="off" placeholder="https://stacklist.com/card/…" aria-describedby="check-url-hint" />
-      <p class="hint" id="check-url-hint">A public card, or the link of its .md or .json copy.</p>
+    <div data-modes="page">
+      <label for="check-url">Web page address</label>
+      <input id="check-url" name="url" type="text" inputmode="url" required maxlength="2000" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://example.com/rooms" aria-describedby="check-url-hint" />
+      <p class="hint" id="check-url-hint">Any public page. A Stacklist card link works too.</p>
     </div>
 
     <div data-modes="json browser" hidden>
@@ -28,7 +28,7 @@
       <p class="hint" id="check-page-hint">Open the source page, select all, copy, and paste it here.</p>
     </div>
 
-    <button type="submit">Check the quotes</button>
+    <button type="submit">Check</button>
     <noscript><p>This form needs JavaScript. The endpoint below works without it.</p></noscript>
   </form>
 
@@ -78,7 +78,7 @@
     accent-color: var(--sl-color-accent);
     flex: none;
   }
-  .acp-check :is(input[type="url"], textarea) {
+  .acp-check :is(#check-url, textarea) {
     width: 100%;
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--sl-color-gray-4);
@@ -129,6 +129,8 @@
   }
   .acp-check #check-results:not(:empty) {
     display: grid;
+    /* Not wider than the screen, however long an address is. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     margin-top: 1rem;
     padding-top: 1.5rem;
@@ -154,6 +156,16 @@
     list-style: none;
     display: grid;
     gap: 1rem;
+  }
+  .acp-check :is(.speaker, .details) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+  .acp-check #check-results .details {
+    gap: 0.375rem;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
   }
   .acp-check .claims > li {
     display: grid;
