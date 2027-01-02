@@ -158,6 +158,12 @@ describe("recheckAgainstText", () => {
       expect(recheckAgainstText(old(SPACED, "other/2"), text).status).toBe("cannot_check");
     });
 
+    it("stays fast on a quote with runs of spaces, which backtracked exponentially", () => {
+      const started = performance.now();
+      recheckAgainstText(old(`${`a${" ".repeat(30)}`.repeat(15)}b`), now("a ".repeat(3000)));
+      expect(performance.now() - started).toBeLessThan(2000);
+    });
+
     it("stays fast on a repetitive page", () => {
       const started = performance.now();
       recheckAgainstText(old("a ".repeat(400).trim()), now(`${"a".repeat(399)}b `.repeat(250)));
