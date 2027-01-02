@@ -40,6 +40,11 @@ export interface FetchBodyOptions {
   /** Override the User-Agent header sent with the request. */
   userAgent?: string;
   /**
+   * Replaces the global `fetch`, for example with one whose socket connects only to an address it
+   * checked. Called once per redirect hop, after the SSRF guard, with `redirect: "manual"`.
+   */
+  fetch?: typeof globalThis.fetch;
+  /**
    * Fetches the page another way (a real browser, for example) when the plain
    * fetch is refused with HTTP 403, 429 or 999, or succeeds but extracts too thin
    * (`isExtractionTooThin`). Its HTML goes through the same extraction and the
@@ -145,8 +150,8 @@ export function isBlockedIPv6(ip: string): boolean {
   if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) return true;
   // fc00::/7 unique local
   if ((g0 & 0xfe00) === 0xfc00) return true;
-  // fe80::/10 link-local
-  if ((g0 & 0xffc0) === 0xfe80) return true;
+  // fe80::/10 link-local, fec0::/10 site-local (deprecated, still private)
+  if ((g0 & 0xff80) === 0xfe80) return true;
   // ff00::/8 multicast
   if ((g0 & 0xff00) === 0xff00) return true;
   // 2001:db8::/32 documentation
@@ -216,7 +221,7 @@ function validateUrl(url: string): string {
  * Note: a hostile DNS server can still return a public address to us and a
  * private one to the subsequent fetch (DNS rebinding). Closing that window
  * requires pinning the connection to the resolved address, which Node's fetch
- * does not expose; the redirect refusal below limits the blast radius.
+ * does not expose; pass a `fetch` that does (`FetchBodyOptions.fetch`).
  */
 async function assertResolvesPublic(host: string, url: string): Promise<void> {
   if (isIP(host) !== 0) return;
@@ -676,7 +681,8 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
  */
 async function fetchFollowingRedirects(
   startUrl: string,
-  userAgent: string
+  userAgent: string,
+  fetchHop: typeof globalThis.fetch = fetch
 ): Promise<{ response: Response; finalUrl: string }> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let current = startUrl;
@@ -687,7 +693,7 @@ async function fetchFollowingRedirects(
 
     let response: Response;
     try {
-      response = await fetch(current, {
+      response = await fetchHop(current, {
         headers: { "User-Agent": userAgent },
         redirect: "manual",
         signal,
@@ -770,14 +776,14 @@ export async function fetchPageForUrl(url: string, options?: FetchBodyOptions): 
   const userAgent = options?.userAgent ?? DEFAULT_USER_AGENT;
   const fallback = options?.fallback;
 
-  if (!fallback) return { ...(await fetchPagePlain(url, maxChars, userAgent)), fetchedWith: "fetch" };
+  if (!fallback) return { ...(await fetchPagePlain(url, maxChars, userAgent, options?.fetch)), fetchedWith: "fetch" };
 
   // The SSRF guard runs on the input before anything can reach the fallback.
   await assertResolvesPublic(validateUrl(url), url);
 
   let plain: FetchedPage;
   try {
-    plain = await fetchPagePlain(url, maxChars, userAgent);
+    plain = await fetchPagePlain(url, maxChars, userAgent, options?.fetch);
   } catch (err: unknown) {
     if (err instanceof FetchError && err.networkCode !== undefined && FALLBACK_HTTP_CODES.has(err.networkCode)) {
       const page = await tryFallback(fallback, url, maxChars);
@@ -836,9 +842,10 @@ export interface FetchedDocument {
 export async function fetchDocument(
   url: string,
   types: readonly string[] = PAGE_TYPES,
-  userAgent: string = DEFAULT_USER_AGENT
+  userAgent: string = DEFAULT_USER_AGENT,
+  fetchHop?: typeof globalThis.fetch
 ): Promise<FetchedDocument> {
-  const { response, finalUrl } = await fetchFollowingRedirects(url, userAgent);
+  const { response, finalUrl } = await fetchFollowingRedirects(url, userAgent, fetchHop);
 
   if (!response.ok) {
     const permanent = response.status >= 400 && response.status < 500;
@@ -880,8 +887,13 @@ export async function fetchDocument(
 }
 
 /** The plain fetch, then extraction. */
-async function fetchPagePlain(url: string, maxChars: number, userAgent: string): Promise<FetchedPage> {
-  const page = await fetchDocument(url, PAGE_TYPES, userAgent);
+async function fetchPagePlain(
+  url: string,
+  maxChars: number,
+  userAgent: string,
+  fetchHop?: typeof globalThis.fetch
+): Promise<FetchedPage> {
+  const page = await fetchDocument(url, PAGE_TYPES, userAgent, fetchHop);
   return extractPageFromHtml(page.text, page.url, { maxChars });
 }
 

@@ -46,8 +46,9 @@ To read, write or check them without these libraries, see [Implement it yourself
 | [`@atomic-content-protocol/core`](packages/core) | Maintained | Schema, validation, parse and serialize, storage adapters. No AI dependencies. |
 | [`@atomic-content-protocol/enrichment`](packages/enrichment) | Maintained | Model-written summary, tags, entities, classification and language, each with a provenance record. |
 | [`@atomic-content-protocol/web`](packages/web) | Maintained | Turns every page of a website into an Atomic Content Object at build time. |
+| [`@atomic-content-protocol/mcp`](packages/mcp) | Not released yet | An MCP server with one tool: read a page's facts and check their quotes against the live source page. |
 
-`@atomic-content-protocol/cli` and `@atomic-content-protocol/mcp` are deprecated on npm; their published versions stay installable, and their source is in git history up to the [`v0.4.0`](https://github.com/atomic-content-protocol/sdk/tree/v0.4.0) tag. Use `core` and `enrichment` instead. The hosted MCP server at `mcp.atomiccontentprotocol.org` is shut down.
+`@atomic-content-protocol/cli` and the older `@atomic-content-protocol/mcp` (0.4.0 and below, a different server) are deprecated on npm; their published versions stay installable, and their source is in git history up to the [`v0.4.0`](https://github.com/atomic-content-protocol/sdk/tree/v0.4.0) tag. Use `core` and `enrichment` instead. The hosted MCP server at `mcp.atomiccontentprotocol.org` is shut down.
 
 ---
 

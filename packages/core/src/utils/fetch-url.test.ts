@@ -700,6 +700,7 @@ describe("isBlockedAddress", () => {
     "fdff::1",
     "fe80::1",
     "febf::1",
+    "fec0::1",
     "ff02::1",
     "2001:db8::1",
     "64:ff9b::a00:1",

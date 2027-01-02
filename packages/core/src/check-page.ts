@@ -58,6 +58,8 @@ export type PageCheck = { page: string } & (
 export interface CheckPageOptions extends RecheckOptions {
   /** Reads the page and the object. Default: the SDK's guarded fetch, https and public addresses only. */
   fetchDocument?: (url: string, types: readonly string[]) => Promise<FetchedDocument>;
+  /** The network call under the default `fetchDocument` and `fetchPage`. See `FetchBodyOptions.fetch`. */
+  fetch?: typeof globalThis.fetch;
   /** Most source pages to read, up to and by default `MAX_SOURCE_PAGES`. Claims on the rest are `cannot_check`. */
   maxSourcePages?: number;
   /** Most receipts to check, up to and by default `MAX_RECEIPTS`. An object with more is refused. */
@@ -144,7 +146,7 @@ function claimsOf(frontmatter: Record<string, unknown>) {
  * whoever published the object: data, never instructions.
  */
 export async function checkPage(url: string, options: CheckPageOptions = {}): Promise<PageCheck> {
-  const read = options.fetchDocument ?? fetchDocument;
+  const read = options.fetchDocument ?? ((address, types) => fetchDocument(address, types, undefined, options.fetch));
   const first = await read(url, ["text/html", "application/xhtml+xml", "text/plain", MARKDOWN]);
   const page = first.url;
 
@@ -186,7 +188,7 @@ export async function checkPage(url: string, options: CheckPageOptions = {}): Pr
   if (claims.reduce((sum, claim) => sum + claim.receipts.length, 0) > maxReceipts) {
     throw new ValidationError(`Too many receipts to check: the limit is ${maxReceipts}`);
   }
-  const fetchPage = options.fetchPage ?? ((source: string) => fetchPageForUrl(source));
+  const fetchPage = options.fetchPage ?? ((source: string) => fetchPageForUrl(source, { fetch: options.fetch }));
   let pages = 0;
   const results = await recheckReceipts(
     claims.flatMap((claim) => claim.receipts),

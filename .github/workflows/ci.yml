@@ -57,7 +57,7 @@ jobs:
         run: npx turbo test --filter='@atomic-content-protocol/*'
       - name: Pack publishable packages (fails on broken `files`/`exports`/`bin`)
         if: matrix.node-version == 22
-        run: node scripts/check-pack.mjs packages/core packages/enrichment packages/web
+        run: node scripts/check-pack.mjs packages/core packages/enrichment packages/web packages/mcp
 
   audit:
     name: Dependency audit

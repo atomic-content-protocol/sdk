@@ -12,12 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - **core:** a receipt's quote with long runs of spaces could hold `recheckReceipts` and `checkPage` for minutes (exponential backtracking, receipts from extractor versions 1 and 2 only). A page with many unclosed `<link` tags made `checkPage` slow in the same way, up to 5 seconds for 2 MB. Both now take time in line with their length (LAB-1904).
+- **core:** the page fetch also refuses `fec0::/10`, the old private IPv6 range.
 
 ### Added
 - **core:** `checkPage` takes `maxSourcePages` and `maxReceipts` to lower its limits, and returns the object's `summary`. The `FetchedDocument` type is exported (LAB-1904).
 - **website:** `/check` and `POST /api/check` take the address of any public page, find its Atomic Content Object through the page's link, check its receipts and say which host published it. A page without one gets a plain answer and a link to the new install steps. Stacklist card links still work, and now use the card's full receipts (LAB-1904).
 - **website:** `/getting-started/publish/`, how to publish an object on plain HTML, WordPress, Webflow, Squarespace or your own server (LAB-1905).
 - **web:** `acp-web build` writes facts and a summary with receipts, so `acp-check` can check a built site against its live pages (LAB-1907). `--backfill` adds them to unchanged pages built before this. The manifest records `receipts` for each page.
+- **mcp:** new package `packages/mcp`, not on npm yet: an MCP server over stdio with one tool, `check_page`, that returns a page's facts with their quotes, sources and verdicts (LAB-1906). It replaces the deprecated server of the same name.
+- **core:** `checkPage` and `fetchPageForUrl` take a `fetch` option, so a caller can supply one whose connection goes only to an address it checked. The default is unchanged.
 
 ### Fixed
 - **web:** an object served at its `.md` address links back to the page's own address when that ends in a slash (`/about/`), as the draft exchange asks.
