@@ -33,6 +33,8 @@ export function untrusted(text: string, max: number): string {
 }
 
 const address = (url: string) => untrusted(url, 500);
+/** A host name is the page's choice too, and can spell a sentence. 253 is the longest DNS allows. */
+const hostName = (host: string) => untrusted(host, 253);
 
 function foreignHosts({ speaker, source_url, claims }: Extract<PageCheck, { status: "checked" }>): string[] {
   const urls = [source_url ?? "", ...claims.flatMap(({ receipts }) => receipts.map(({ receipt }) => receipt.url))];
@@ -77,13 +79,13 @@ export function format(check: PageCheck): string {
 
   const { speaker, claims } = check;
   const others = foreignHosts(check);
-  const named = others.slice(0, MAX_HOSTS).join(", ") + (others.length > MAX_HOSTS ? " and others" : "");
+  const named = others.slice(0, MAX_HOSTS).map(hostName).join(", ") + (others.length > MAX_HOSTS ? " and others" : "");
   const lines = [
     DATA,
     "",
     `page: ${page}`,
     `object: ${address(check.object)}`,
-    `whose word: ${speaker}, the host that served the object${others.length ? `. It is this site's account of another site: ${named}` : ""}`,
+    `whose word: ${hostName(speaker)}, the host that served the object${others.length ? `. It is this site's account of another site: ${named}` : ""}`,
     ...(check.title ? [`title: ${untrusted(check.title, 200)}`] : []),
     ...check.warnings.slice(0, MAX_NOTES).map((warning) => `warning: ${untrusted(warning, 200)}`),
   ];
