@@ -10,11 +10,13 @@ Make any website readable by AI agents through ACP, and measure who reads it.
 
 ```bash
 # From a static export
-npx acp-web build --from out --origin https://example.com --out out
+npx @atomic-content-protocol/web build --from out --origin https://example.com --out out
 
 # From a running site (server-rendered frameworks): reads its sitemap
-npx acp-web build --from http://localhost:3000 --origin https://example.com --out public
+npx @atomic-content-protocol/web build --from http://localhost:3000 --origin https://example.com --out public
 ```
+
+Use the full package name with `npx`. The short name `acp-web` works only where this package is installed; anywhere else, `npx acp-web` runs another project's package.
 
 Set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to enrich: facts and a summary with receipts, tags, key entities, classification and language. `--no-enrich` skips it and makes no model call.
 
